@@ -16,7 +16,7 @@ need the refits at the end of this file; their saved output is listed beside the
 | Same, at exchange rates 10 to 500, and the shuffled placebo | `model_free_robustness.py` | placebo 95% range [−0.135, 0.14] |
 | Seed variation (77 refits vary r by .001 to .003) | `seeds.py` (needs the fits) | `saved/seeds_output.txt` |
 | Convergence (R-hat over four chains on all ratings) | `rhat.py` (needs the fits) | `saved/rhat_output.txt` |
-| Posteriors (Fig. 3) | `posteriors.py` | `saved/posteriors.csv` |
+| Posteriors (Fig. 4) | `posteriors.py` | `saved/posteriors.csv` |
 | Table 1 | `table1.py` | "192 of 192 cells match" |
 | New rater (.634), one rater group predicting the other (.52 vs .63), new clips (.639, .672) | `score_other_splits.py` (needs the fits) | `saved/score_other_splits_output.txt` |
 

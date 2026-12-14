@@ -137,7 +137,7 @@ line("people: mean of the other raters", T3c, both("y", "other"))
 print("\n3. reference: model on ALL long ratings (pooled | environment-weighted)")
 for c in MODELS:
     print(f"  {c:36s} {r(L.label, L[c]):.3f} | {wr(L, 'label', c):.3f}")
-print("per environment: between-rater (mean of others) vs the final model (Fig. 5 bars: group-only) on the same rows")
+print("per environment: between-rater (mean of others) vs the final model (group-only) on the same rows")
 for s in sorted(L.src.unique()):
     S = T3[T3.src == s]
     print(f"  {s} n={len(S):4d} people {r(S.y, S.other):.3f}  final group-only {r(S.y, S.final_group_only):.3f}  "

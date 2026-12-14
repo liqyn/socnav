@@ -1,4 +1,4 @@
-"""Posterior means and 95% intervals behind Fig. 3, for the long-session group.
+"""Posterior means and 95% intervals behind Fig. 4, for the long-session group.
 
     python paper/tests/posteriors.py   (from the repo root)
 

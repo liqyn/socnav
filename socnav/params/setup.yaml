@@ -8,7 +8,7 @@ paths:
 
 data:
   labeled_dir: labeled/SocNav3_trajectories_labeled
-  ratings_dir: ratings/selected_ratings/selected_ratings   # the 22 raters we use
+  ratings_dir: ratings/selected_ratings   # the 22 raters we use
   contexts_dir: contexts
   context_csv: anthropic_claude_context.csv
   variants_file: trajectory_variants.json

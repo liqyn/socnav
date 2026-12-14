@@ -47,16 +47,34 @@ julia --project=socnav/julia/SocNavRating -e 'using Pkg; Pkg.instantiate()'
 Everything comes from SocNavData2026. Their code ([GitHub](https://github.com/SocNavData/SocNavData2026)) is the
 submodule above; the data is on their
 [Dropbox](https://www.dropbox.com/scl/fo/5mdx98kxux31tpz17t737/ABZuqYOXVMrcGJmUGeBQBo0?rlkey=70f89t67bg4zoa6g6lw5dcflg&st=2o6n9lbn&dl=0).
-From the Dropbox, download `dataset/labeled`, `ratings`, `contexts` and
-`dataset/split`, and unzip them into one folder (`labeled` and `ratings` hold more zips; unzip those in place too):
+From the Dropbox, download the folders `dataset/labeled`, `ratings`, `contexts` and `dataset/split`. Each downloads
+as a zip (`labeled.zip`, `ratings.zip`, `contexts.zip`, `split.zip`). Below, `<zips>` is the folder the four zips
+were saved to (e.g. `~/Downloads`), and `<data>` is a folder you choose to keep the dataset in (e.g. `~/socnav_data`;
+the code also builds its caches there). Unzip into `<data>/raw/`:
+
+```bash
+mkdir -p <data>/raw && cd <data>/raw
+for z in labeled ratings contexts split; do unzip <zips>/$z.zip -d $z; done
+(cd labeled && unzip SocNav3_trajectories_labeled.zip && unzip SocNav3_trajectories_control_labeled.zip)
+(cd ratings && unzip selected_ratings.zip)
+```
+
+This gives:
 
 ```
-<data>/raw/labeled/SocNav3_trajectories_labeled/
-<data>/raw/labeled/SocNav3_trajectories_control_labeled/
-<data>/raw/ratings/selected_ratings/
-<data>/raw/contexts/
-<data>/raw/split/
+<data>/raw/
+├── labeled/
+│   ├── SocNav3_trajectories_labeled/
+│   │   ├── src1/ ... src6/
+│   │   └── trajectory_variants.json
+│   └── SocNav3_trajectories_control_labeled/
+├── ratings/
+│   └── selected_ratings/
+├── contexts/
+└── split/
 ```
+
+The zips left inside `labeled/` and `ratings/` are not used.
 
 Then set, as absolute paths:
 

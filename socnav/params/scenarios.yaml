@@ -74,7 +74,7 @@ pairs:
   stuck_forced_vs_chosen:
     question: Is being stuck behind a slow walker excused when there was no room to pass?
     # The robot drives at full speed for 5 s, catches up with a pedestrian walking its way at 0.2 m/s and
-    # follows 1 m behind to the goal (about 23 s lost). The task is urgent in both. Forced: a 1 m corridor,
+    # follows 1 m behind to the goal (about 28 s lost). The task is urgent in both. Forced: a 1 m corridor,
     # so the best path also follows (about 26 s lost). Chosen: an open room, where the best path goes around
     # (about 2.3 s lost).
     base:
