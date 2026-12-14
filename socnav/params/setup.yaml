@@ -1,0 +1,84 @@
+# Data, maps, lattice and per-source constants. Build the caches with:
+#   python -m socnav.inputs.build_caches params/setup.yaml
+
+paths:
+  raw: ${SOCNAV_DATA}/raw
+  caches: ${SOCNAV_DATA}/caches
+  results: ${SOCNAV_RESULTS}
+
+data:
+  labeled_dir: labeled/SocNav3_trajectories_labeled
+  ratings_dir: ratings/selected_ratings/selected_ratings   # the 22 raters we use
+  contexts_dir: contexts
+  context_csv: anthropic_claude_context.csv
+  variants_file: trajectory_variants.json
+  sources: [src1, src2, src3, src4, src5, src6]
+  # control clips, rated by every rater; left out of modelling
+  control_indices: [3007, 2007, 1007, 7, 302, 1302, 2302, 3102, 2002, 1002, 2, 3094, 2894, 1879, 834]
+  control_labeled_dir: labeled/SocNav3_trajectories_control_labeled
+  subset: non_control       # non_control (modelled) | control (held out: every rater rated these)
+
+resample:
+  dt: 0.5
+  # faster steps are tracking glitches (m/s)
+  max_ped_speed: 5.0
+  max_robot_speed: 3.0
+  min_track: 0.5
+  min_jump: 0.3
+
+map:
+  robot_radius: 0.25          # m
+
+policy:
+  v_max: 0.8                  # m/s, cap on top speed (per source below)
+  discomfort_sigma: 0.5       # m, measured from how pedestrians avoid the robot (scripts/inputs/discomfort_zone.py)
+
+grid:
+  cell_size: 0.2
+  max_step: 0.45              # m, 0.8 m/s x 0.5 s plus slack
+
+# Pedestrian goal model (Baker et al. 2009; Ziebart et al. 2009), fit to pedestrian steps by
+# scripts/inputs/fit_pedestrians.py, not to ratings. Used to measure the discomfort zone.
+pedestrians:
+  goal_spacing: 3.2           # m between candidate goals
+  beta: 8.0
+  effort: [0.3, 1.0, 3.0]     # effort types, one per pedestrian, uniform prior
+  switch: 0.05                # chance per step of switching goal
+  prune_mass: 0.01
+  perception: isovist         # isovist (line of sight) | isovist_walls (only walls block) | omniscient
+
+pedestrian_fit:               # search grid for fit_pedestrians.py
+  beta: [6, 8, 11]
+  effort: [[1.05], [1.2], [0.5, 2.0], [0.3, 1.0, 3.0], [0.2, 0.6, 1.5, 4.0]]   # candidate type sets
+  switch: [0.02, 0.05]
+  goal_spacing: [2.4, 3.2, 4.8]
+  seed: 0                     # fit/test split of the scenes (also for the step-aside fit)
+
+context:
+  urgency_prior:              # maps the dataset's LLM urgency score (0-100) to a time multiplier
+    at_llm_0: 0.5
+    at_llm_100: 4.0
+
+metrics:
+  intrusion_dist: 1.0         # m
+  collision_dist: 0.45        # robot radius 0.25 + ~0.2 person radius
+  max_ped_dist: 4.0           # m, used when no pedestrian is in view
+  success_slack: 0.2          # m; recordings can stop one frame before the goal
+
+outcomes:
+  end_window: 10.0            # s; discomfort at the end (Fredrickson & Kahneman 1993)
+  dt: 0.1                     # s; the robot's run is measured at this rate, finer than the planner's
+
+# Per source: v_max is the 99th percentile of the robot's speed (src4 capped at 0.8), the source's speed cap;
+# the planner's top speed is each video's own (planner.yaml v_quantile). max_step lets the lattice move that fast.
+source_overrides:
+  src1: {policy: {v_max: 0.94}, grid: {max_step: 0.52}}
+  src2: {policy: {v_max: 1.17}, grid: {max_step: 0.64}}
+  src3: {policy: {v_max: 0.70}}
+  src4: {policy: {v_max: 0.80}, pedestrians: {switch: 0.02}}
+  src5: {policy: {v_max: 1.07}, grid: {max_step: 0.59}}
+  src6: {policy: {v_max: 1.41}, grid: {max_step: 0.76}}
+
+run:
+  name: planner_table
+  workers: 2                  # parallel processes

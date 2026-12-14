@@ -1,0 +1,5 @@
+spread fit: 0.8 cells (edge of grid: False); profile (best beta each): 0.1:-2846287, 0.14:-1332439, 0.2:-556801, 0.28:-215034, 0.4:-48253, 0.57:26015, 0.8:43746, 1:34608, 1.4:1820, 2:-47173
+beta grid max at 720 per second (edge of grid: False); log-lik 43746.2
+videos 2879; posterior max >= 0.9 on one x: 0.3%; posterior sd of log x: median 2.40 (prior 3.49)
+robot's x, posterior mean of log x: median exp 1.46 s/unit D, IQR [0.209, 3.7]
+beta profile: 0.01:15231, 0.0268:15463, 0.072:15947, 0.193:17145, 0.518:20077, 1.39:26536, 3.73:36634, 10:42889, 26.8:43509, 72:43627, 193:43711, 518:43746

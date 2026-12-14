@@ -1,0 +1,7 @@
+model,r,mean_lpd,within_item_r,r_free,n
+ours_per_rater,,-0.2482374422783906,,,308
+ours_robot_mind_per_rater,,-0.24090229991093365,,,308
+ours_group_only,,-0.25466257762626426,,,308
+ours_robot_mind_group_only,,-0.24558321220301063,,,308
+paper_metrics_per_rater,,-0.43646673014075116,,,308
+paper_metrics_group_only,,-0.45864038417856534,,,308

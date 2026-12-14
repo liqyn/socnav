@@ -1,0 +1,20 @@
+# The planner that finds each rater's best available paths, on a hex lattice.
+ratios: [  # exchange rates x tried (s per unit discomfort)
+  0.01, 0.0178, 0.0316, 0.0562, 0.1, 0.178, 0.316, 0.562, 1.0, 1.78, 3.16, 5.62, 10.0, 17.8, 31.6, 56.2, 100.0, 178.0, 316.0, 562.0, 1000.0]
+w_peak: 0.95          # weight on the worst moment vs. total discomfort
+n_caps: 12            # ceilings on the worst moment tried, besides 0 and none
+avoid_w: 3.0          # how strongly pedestrians step aside for the robot (fit to pedestrian tracks)
+avoid_sigma: 0.5      # m, step-aside zone, the same as the discomfort zone
+return_rate: 0.8      # share of a step-aside kept each step
+zone_sigma: 0.5       # m
+zone_dt: 0.5          # s, step over which robot velocity is measured
+v_quantile: 0.95     # top speed = this quantile of the robot's own speed in the video
+lookahead_s: 3.0     # s it plans ahead each step
+memory_s: 3.0        # s it remembers someone out of sight
+speed_scale: 1.0     # people are predicted to keep their last velocity
+sample_s: 0.5        # s between looks and discomfort checks
+horizon_margin_s: 0.0  # plans end with the video
+hex_cell_min: 0.2    # m, smallest hex move; each move is one step at top speed
+full_info: true      # also plan in hindsight, knowing where everyone will walk
+checks_exact: 2       # discomfort checks per move
+full_with_fair: true  # hindsight may also pick the limited planner's paths, so it is never worse

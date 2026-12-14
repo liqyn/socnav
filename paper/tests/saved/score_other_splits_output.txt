@@ -1,0 +1,95 @@
+=== Train on one rater group, predict the other (held-out environments, group-only model) ===
+ predicting SHORT-session raters: (n=843)
+   trained on both                    weighted r 0.215 [0.141,0.280]   vs trained on both: +0.000 [+0.000,+0.000]   pooled 0.352
+   trained on short only              weighted r 0.217 [0.144,0.283]   vs trained on both: +0.002 [-0.001,+0.006]   pooled 0.353
+   trained on long only               weighted r 0.217 [0.146,0.281]   vs trained on both: +0.002 [-0.045,+0.042]   pooled 0.348
+ predicting LONG-session raters: (n=2983)
+   trained on both                    weighted r 0.633 [0.600,0.664]   vs trained on both: +0.000 [+0.000,+0.000]   pooled 0.713
+   trained on long only               weighted r 0.633 [0.599,0.664]   vs trained on both: -0.000 [-0.001,+0.001]   pooled 0.711
+   trained on short only              weighted r 0.522 [0.487,0.566]   vs trained on both: -0.111 [-0.138,-0.079]   pooled 0.653
+
+=== Trained on arrived runs only (long-session raters, group-only), scored on arrived runs ===
+ arrived test runs: (n=2528)
+   trained on all runs                weighted r 0.554 [0.512,0.590]   vs trained on all runs: +0.000 [+0.000,+0.000]   pooled 0.538
+   trained on arrived only            weighted r 0.563 [0.518,0.599]   vs trained on all runs: +0.008 [-0.002,+0.019]   pooled 0.559
+   src4 rel: 0.57 -> 0.80 w_worst: 0.99 -> 0.99 arrive_penalty_s: 280.72 -> 34.66
+   src6 rel: 0.76 -> 0.75 w_worst: 0.97 -> 0.97 arrive_penalty_s: 106.41 -> 26.77
+
+=== A new rater (each long-session rater left out in turn; environments seen; group-only) ===
+   rater   n  r_within_env  pooled  mean_rating  mean_pred   mae
+07:51:02 270         0.634   0.703        0.719      0.642 0.195
+18:58:31 274         0.287   0.531        0.646      0.642 0.160
+23:39:43 272         0.553   0.612        0.617      0.656 0.196
+11:21:42 267         0.517   0.572        0.605      0.630 0.201
+21:23:29 270         0.604   0.690        0.650      0.646 0.184
+06:51:33 278         0.712   0.728        0.687      0.652 0.199
+11:10:21 275         0.696   0.733        0.747      0.653 0.208
+15:49:31 272         0.593   0.652        0.697      0.647 0.216
+11_58_12 267         0.900   0.900        0.387      0.447 0.133
+17_03_35 269         0.864   0.864        0.393      0.494 0.222
+21_36_38 269         0.783   0.852        0.599      0.608 0.111
+  all left-out raters: r within rater and environment (weighted) 0.649; within environment 0.634; pooled 0.748
+
+=== New clips (5 folds by scene; rater and environment seen; long-session raters) ===
+ within environment: (n=2983)
+   group-only                         weighted r 0.639 [0.604,0.669]   vs group-only: +0.000 [+0.000,+0.000]   pooled 0.754
+   per-rater (shared model)           weighted r 0.672 [0.641,0.702]   vs group-only: +0.033 [+0.022,+0.047]   pooled 0.771
+   each rater fitted alone            weighted r 0.679 [0.646,0.710]   vs group-only: +0.040 [+0.027,+0.055]   pooled 0.773
+ within rater and environment: (n=2983)
+   group-only                         weighted r 0.645 [0.612,0.675]   vs group-only: +0.000 [+0.000,+0.000]   pooled 0.754
+   per-rater (shared model)           weighted r 0.644 [0.614,0.675]   vs group-only: -0.001 [-0.006,+0.005]   pooled 0.771
+   each rater fitted alone            weighted r 0.645 [0.613,0.676]   vs group-only: +0.000 [-0.011,+0.010]   pooled 0.773
+ arrived only, within environment: (n=2528)
+   group-only                         weighted r 0.552 [0.511,0.588]   vs group-only: +0.000 [+0.000,+0.000]   pooled 0.564
+   per-rater (shared model)           weighted r 0.582 [0.540,0.617]   vs group-only: +0.030 [+0.014,+0.049]   pooled 0.589
+   each rater fitted alone            weighted r 0.596 [0.556,0.630]   vs group-only: +0.044 [+0.026,+0.065]   pooled 0.598
+ by rater (r within environment):
+   rater   n  group-only  per-rater (shared model)  each rater fitted alone
+07:51:02 270       0.637                     0.642                    0.637
+18:58:31 274       0.282                     0.268                    0.257
+23:39:43 272       0.551                     0.553                    0.574
+11:21:42 267       0.498                     0.485                    0.500
+21:23:29 270       0.604                     0.610                    0.617
+06:51:33 278       0.697                     0.695                    0.702
+11:10:21 275       0.693                     0.688                    0.685
+15:49:31 272       0.597                     0.605                    0.597
+11_58_12 267       0.899                     0.901                    0.905
+17_03_35 269       0.867                     0.867                    0.856
+21_36_38 269       0.773                     0.777                    0.770
+
+=== New environment, each rater fitted alone (long-session raters with data in other environments) ===
+ within environment: (n=2447)
+   group-only                         weighted r 0.584 [0.541,0.623]   vs group-only: +0.000 [+0.000,+0.000]   pooled 0.643
+   per-rater (shared model)           weighted r 0.591 [0.553,0.629]   vs group-only: +0.007 [-0.010,+0.026]   pooled 0.597
+   each rater fitted alone            weighted r 0.586 [0.548,0.625]   vs group-only: +0.002 [-0.017,+0.022]   pooled 0.565
+ within rater and environment: (n=2447)
+   group-only                         weighted r 0.589 [0.550,0.625]   vs group-only: +0.000 [+0.000,+0.000]   pooled 0.643
+   per-rater (shared model)           weighted r 0.593 [0.555,0.632]   vs group-only: +0.004 [-0.005,+0.012]   pooled 0.597
+   each rater fitted alone            weighted r 0.584 [0.548,0.621]   vs group-only: -0.006 [-0.018,+0.008]   pooled 0.565
+ arrived only: (n=2260)
+   group-only                         weighted r 0.555 [0.512,0.595]   vs group-only: +0.000 [+0.000,+0.000]   pooled 0.547
+   per-rater (shared model)           weighted r 0.574 [0.531,0.610]   vs group-only: +0.019 [+0.002,+0.039]   pooled 0.567
+   each rater fitted alone            weighted r 0.575 [0.533,0.612]   vs group-only: +0.019 [-0.001,+0.040]   pooled 0.559
+ by rater:
+   rater   n  group-only  per-rater (shared model)  each rater fitted alone
+07:51:02 270       0.635                     0.640                    0.623
+18:58:31 274       0.281                     0.286                    0.280
+23:39:43 272       0.556                     0.564                    0.571
+11:21:42 267       0.499                     0.500                    0.483
+21:23:29 270       0.595                     0.615                    0.602
+06:51:33 278       0.709                     0.694                    0.706
+11:10:21 275       0.683                     0.691                    0.668
+15:49:31 272       0.586                     0.577                    0.575
+21_36_38 269       0.759                     0.768                    0.743
+
+=== fitted values when each rater is fitted alone on all their other-environment data (held-out src4 fits) ===
+   rater  rel  w_worst  arrive_penalty_s  kappa  rel_lo  rel_hi
+07:51:02 0.75     0.98             98.91   2.52    0.29    0.98
+18:58:31 0.77     0.96             89.55   3.72    0.28    0.98
+23:39:43 0.69     0.97             61.05   2.31    0.16    0.98
+11:21:42 0.62     0.96            103.14   2.01    0.08    0.96
+21:23:29 0.64     0.97             80.95   2.60    0.12    0.97
+06:51:33 0.56     0.97            118.45   1.69    0.08    0.96
+11:10:21 0.30     0.98            107.35   3.13    0.04    0.69
+15:49:31 0.77     0.96             97.46   1.54    0.28    0.98
+21_36_38 0.31     0.97            338.42   7.05    0.05    0.72

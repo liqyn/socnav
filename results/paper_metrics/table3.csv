@@ -1,0 +1,18 @@
+metric,paper_r,ours_r,paper_spearman,ours_spearman,p_pearson,n_inf
+success,0.366,0.366,0.28,0.28,4.407464754165915e-08,0
+min. distance to humans,0.009,0.009,0.397,0.397,0.8978330061621765,7
+min. distance to objects,-0.006,-0.006,0.1,0.1,0.9272561967330667,13
+collisions with humans,-0.385,-0.386,-0.374,-0.375,6.9203451299489865e-09,0
+collisions with objects,-0.387,-0.387,-0.365,-0.365,6.143778340878497e-09,0
+social space intrusions ratio (A),-0.316,-0.316,-0.422,-0.422,2.7834921195131635e-06,0
+social space intrusions ratio (B),-0.271,-0.271,-0.341,-0.341,6.50002397057138e-05,0
+social space intrusions ratio (C),-0.184,-0.184,-0.252,-0.252,0.007443924992615957,0
+max. num. of near humans (A),-0.415,-0.415,-0.42,-0.42,3.601895295668979e-10,0
+max. num. of near humans (B),-0.303,-0.303,-0.328,-0.328,7.560511905431248e-06,0
+max. num. of near humans (C),-0.253,-0.253,-0.283,-0.283,0.00020388148042075596,0
+min. time to collision,0.121,0.121,0.313,0.313,0.0790230496326461,16
+max. fear,-0.341,-0.341,-0.303,-0.303,3.87383909732095e-07,0
+maximum panic,-0.128,-0.128,-0.156,-0.156,0.06247431988498534,0
+path efficiency ratio,0.105,0.105,0.05,0.05,0.12935849986658798,0
+cumulative heading changes,0.049,-0.218,0.035,-0.166,0.0014428040170378221,0
+learned metric (released model),0.797,0.798,0.684,0.684,9.331974577772534e-48,0

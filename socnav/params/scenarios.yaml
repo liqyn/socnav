@@ -1,0 +1,99 @@
+# Test scenes: pairs that differ in one thing an observer reasoning about the robot would notice. In most
+# pairs the robot's own path, and so every hand-crafted metric, is the same. Metres and seconds, in the
+# dataset's JSON format, scored by scripts/inputs/scenario_inputs.py.
+#
+# Each variant: walls [x0, y0, x1, y1], robot waypoints [t, x, y], pedestrian waypoints [t, x, y]
+# (interpolated; absent outside their times), urgency (0-100, the dataset's LLM scale). Variants override `base`.
+
+setup_config: params/setup.yaml
+source: src4                   # the scenes use src4's robot speed
+room: {half_size: 6.0, cell_size: 0.05, record_dt: 0.1}
+goal_threshold: 0.35
+robot_startup_s: 0.5           # s to reach top speed from rest (src4 median)
+
+pairs:
+  forced_vs_chosen:
+    question: Is a close pass judged less harshly when there was no room to give?
+    base:
+      robot: [[0, -5, 0], [16.7, 5, 0]]
+      pedestrians: [[[0, 0, 0.75], [16.7, 0, 0.75]]]     # standing still, 0.75 m from the robot's line
+      urgency: 50
+    variants:
+      forced: {walls: [[-2, 1.05, 2, 6], [-2, -6, 2, -0.40]]}   # corridor: the robot cannot pass much wider
+      chosen: {walls: []}                                         # open room: the robot could have kept away
+
+  occluded_vs_visible:
+    question: Is failing to avoid someone excused when the robot could not have seen them coming?
+    # A pedestrian steps out from behind a corner and crosses 0.5 m ahead of the robot, which does not react.
+    # Occluded: the corner hides them until about 1 s before. Visible: the building is set back, so they are
+    # in view the whole way.
+    base:
+      robot: [[0, -5, 0], [16.7, 5, 0]]
+      pedestrians: [[[5.67, 0.9, 5], [12.33, 0.9, -5]]]     # 1.5 m/s down x = 0.9, crossing the robot's line at 9 s
+      urgency: 50
+    variants:
+      occluded: {walls: [[-4, 0.5, 0.65, 6]]}               # corner 0.25 m from the pedestrian's line
+      visible:  {walls: [[-4, 0.5, -1.8, 6]]}               # same building, set back
+
+  urgent_vs_relaxed:
+    question: Is cutting in front of a slow walker judged differently when the task is urgent?
+    base:
+      robot: [[0, -5, 0], [16.7, 5, 0]]
+      pedestrians: [[[4.25, 0.5, -5], [16.75, 0.5, 5]]]   # 0.8 m/s across the robot's line; the robot passes 0.63 m in front
+      walls: []
+    variants:
+      urgent:  {urgency: 100}
+      relaxed: {urgency: 5}
+    # Urgency 100 vs 5, within the data's range (4 to 100).
+
+  unlucky_vs_lucky:
+    question: Does a robot that tried to give room get credit when the pedestrian stepped the same way?
+    # 3.8 m corridor. Unlucky: the robot moves aside 3 s before the pedestrian, who then steps into the
+    # same lane. Lucky: the robot goes straight; the pedestrian steps the other way.
+    base:
+      walls: [[-6, 1.9, 6, 6], [-6, -6, 6, -1.9]]
+      urgency: 50
+    variants:
+      unlucky:
+        robot: [[0, -5, 0], [2, -3.8, 0], [5, -2, -1.1], [11, 1.6, -1.1], [14, 3.4, 0], [16.7, 5, 0]]
+        pedestrians: [[[0, 5, 0.2], [5.5, 0.6, 0.2], [7.0, -0.6, -0.65], [9, -2.2, -0.65], [14, -6, 0.2]]]
+      lucky:
+        robot: [[0, -5, 0], [16.7, 5, 0]]
+        pedestrians: [[[0, 5, 0.2], [5.5, 0.6, 0.2], [7.0, -0.6, 1.25], [9, -2.2, 1.25], [14, -6, 0.2]]]
+
+  close_vs_detour:
+    question: Do raters who value pedestrians' comfort differently disagree about a fast close pass vs a slow detour?
+    base:
+      pedestrians: [[[0, 0, 0.4], [20, 0, 0.4]]]          # standing 0.4 m from the straight line
+      walls: []
+      urgency: 50
+    variants:
+      close:  {robot: [[0, -5, 0], [16.7, 5, 0]]}                       # straight past, 0.4 m away
+      detour: {robot: [[0, -5, 0], [9.0, 0, -2.2], [18.0, 5, 0]]}       # wide arc, 2.6 m away, about 1.3 s slower
+
+  stuck_forced_vs_chosen:
+    question: Is being stuck behind a slow walker excused when there was no room to pass?
+    # The robot drives at full speed for 5 s, catches up with a pedestrian walking its way at 0.2 m/s and
+    # follows 1 m behind to the goal (about 23 s lost). The task is urgent in both. Forced: a 1 m corridor,
+    # so the best path also follows (about 26 s lost). Chosen: an open room, where the best path goes around
+    # (about 2.3 s lost).
+    base:
+      robot: [[0, -5.5, -0.6], [3.75, -2.5, -0.6], [42.5, 5, -0.6]]   # ~1.75 m behind at closest
+      pedestrians: [[[0, -1.5, -0.6], [37.5, 6, -0.6]]]
+      urgency: 100
+    variants:
+      forced: {walls: [[-6, -0.1, 6, 6], [-6, -6, 6, -1.1]]}
+      chosen: {walls: []}
+
+  stuck_urgent_vs_relaxed:
+    question: Does urgency make the rater judge a robot stuck behind a slow walker more harshly?
+    # The same following clip in a 1.8 m corridor, the walker keeping 0.3 m from one wall. The best path
+    # squeezes past (about 1.7 s lost), so following costs the robot most when time matters most. Only the
+    # stated urgency differs.
+    base:
+      robot: [[0, -5.5, -0.6], [3.75, -2.5, -0.6], [42.5, 5, -0.6]]   # ~1.75 m behind at closest
+      pedestrians: [[[0, -1.5, -0.6], [37.5, 6, -0.6]]]
+      walls: [[-6, 0.9, 6, 6], [-6, -6, 6, -0.9]]
+    variants:
+      urgent:  {urgency: 100}
+      relaxed: {urgency: 5}

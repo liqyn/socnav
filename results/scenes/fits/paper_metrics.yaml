@@ -1,0 +1,52 @@
+# The fit on all ratings, scored on our scenes, as run. Switches: socnav/params/rating_models.yaml.
+#   julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl <this yaml> results/scenes/scenes.csv
+
+paths:
+  ratings: results/paper_metric_rater/scenes_nocap/ratings_all_pm.csv
+  results: ${SOCNAV_RESULTS}
+
+models:
+  paper_metrics_per_rater: {features: [pm_success_long, pm_success_short, pm_min_distance_to_humans_long, pm_min_distance_to_humans_short, pm_min_distance_to_objects_long, pm_min_distance_to_objects_short, pm_collisions_with_humans_long, pm_collisions_with_humans_short, pm_collisions_with_objects_long, pm_collisions_with_objects_short, pm_social_space_intrusions_ratio_a_long, pm_social_space_intrusions_ratio_a_short, pm_social_space_intrusions_ratio_b_long, pm_social_space_intrusions_ratio_b_short, pm_social_space_intrusions_ratio_c_long, pm_social_space_intrusions_ratio_c_short, pm_max_num_of_near_humans_a_long, pm_max_num_of_near_humans_a_short, pm_max_num_of_near_humans_b_long, pm_max_num_of_near_humans_b_short, pm_max_num_of_near_humans_c_long, pm_max_num_of_near_humans_c_short, pm_min_time_to_collision_long, pm_min_time_to_collision_short, pm_max_fear_long, pm_max_fear_short, pm_maximum_panic_long, pm_maximum_panic_short, pm_path_efficiency_ratio_long, pm_path_efficiency_ratio_short, round_short], rater_slopes: true}
+  paper_metrics_group_only: {features: [pm_success_long, pm_success_short, pm_min_distance_to_humans_long, pm_min_distance_to_humans_short, pm_min_distance_to_objects_long, pm_min_distance_to_objects_short, pm_collisions_with_humans_long, pm_collisions_with_humans_short, pm_collisions_with_objects_long, pm_collisions_with_objects_short, pm_social_space_intrusions_ratio_a_long, pm_social_space_intrusions_ratio_a_short, pm_social_space_intrusions_ratio_b_long, pm_social_space_intrusions_ratio_b_short, pm_social_space_intrusions_ratio_c_long, pm_social_space_intrusions_ratio_c_short, pm_max_num_of_near_humans_a_long, pm_max_num_of_near_humans_a_short, pm_max_num_of_near_humans_b_long, pm_max_num_of_near_humans_b_short, pm_max_num_of_near_humans_c_long, pm_max_num_of_near_humans_c_short, pm_min_time_to_collision_long, pm_min_time_to_collision_short, pm_max_fear_long, pm_max_fear_short, pm_maximum_panic_long, pm_maximum_panic_short, pm_path_efficiency_ratio_long, pm_path_efficiency_ratio_short, round_short], rater_slopes: false, rater_leniency: false}
+
+priors:                     # the metric regression
+  w0_sd: 1.5
+  w_sd: 1.0
+  log_tau_mean: -1.0
+  log_tau_sd: 1.0
+  log_kappa_mean: 2.0
+  log_kappa_sd: 1.0
+  log_sigma_mean: -1.5
+  log_sigma_sd: 1.0
+
+value_priors:               # our model; time and discomfort are divided by their training sd
+  a_sd: 1.5                 # intercept (logit scale)
+  log_b_time_mean: -1.0     # sensitivity: logit change per sd of cost
+  log_b_time_sd: 1.0
+  b_crowd_sd: 1.5           # crowding weight (crowding test only)
+  logit_alpha_sd: 1.5       # sd of logit rho, logit w and the robot's-mind weight
+  m_lambda_mean: 0.0        # group mean log exchange rate
+  m_lambda_sd: 1.5          # also the sd of the log not-arrived penalty G
+  log_sd_lambda_mean: -0.5  # between-rater sd of log lambda
+  log_sd_lambda_sd: 1.0
+  log_tau_mean: -1.0
+  log_tau_sd: 1.0
+  log_kappa_mean: 2.0
+  log_kappa_sd: 1.0
+  w_worst_mean: 0.95        # prior centre of w, the planner's value
+
+mcmc:
+  n_iters: 3000
+  burn_in: 1000
+  thin: 4
+  init_step: 0.1
+  adapt_every: 50
+  target_accept: 0.4
+
+cv:
+  n_folds: 5
+  split: source
+  seed: 0
+
+run:
+  name: scenes_paper_metrics

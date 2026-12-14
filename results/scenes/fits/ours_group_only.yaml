@@ -1,0 +1,52 @@
+# The fit on all ratings, scored on our scenes, as run. Switches: socnav/params/rating_models.yaml.
+#   julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl <this yaml> results/scenes/scenes.csv
+
+paths:
+  ratings: results/runs/final/nocap/ratings_all.csv
+  results: ${SOCNAV_RESULTS}
+
+models:
+  ours_group_only: {kind: value, context: true, hindsight: true, per_rater: false, rater_scale: false, rater_leniency: false}
+  ours_robot_mind_group_only: {kind: value, context: true, hindsight: true, split: true, per_rater: false, rater_scale: false, rater_leniency: false}
+
+priors:                     # the metric regression
+  w0_sd: 1.5
+  w_sd: 1.0
+  log_tau_mean: -1.0
+  log_tau_sd: 1.0
+  log_kappa_mean: 2.0
+  log_kappa_sd: 1.0
+  log_sigma_mean: -1.5
+  log_sigma_sd: 1.0
+
+value_priors:               # our model; time and discomfort are divided by their training sd
+  a_sd: 1.5                 # intercept (logit scale)
+  log_b_time_mean: -1.0     # sensitivity: logit change per sd of cost
+  log_b_time_sd: 1.0
+  b_crowd_sd: 1.5           # crowding weight (crowding test only)
+  logit_alpha_sd: 1.5       # sd of logit rho, logit w and the robot's-mind weight
+  m_lambda_mean: 0.0        # group mean log exchange rate
+  m_lambda_sd: 1.5          # also the sd of the log not-arrived penalty G
+  log_sd_lambda_mean: -0.5  # between-rater sd of log lambda
+  log_sd_lambda_sd: 1.0
+  log_tau_mean: -1.0
+  log_tau_sd: 1.0
+  log_kappa_mean: 2.0
+  log_kappa_sd: 1.0
+  w_worst_mean: 0.95        # prior centre of w, the planner's value
+
+mcmc:
+  n_iters: 3000
+  burn_in: 1000
+  thin: 4
+  init_step: 0.1
+  adapt_every: 50
+  target_accept: 0.4
+
+cv:
+  n_folds: 5
+  split: source
+  seed: 0
+
+run:
+  name: scenes_group_only

@@ -1,0 +1,438 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Robot Navigation Replays</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: scene picker on top, the replay floor (one or two panes) beside a facts column; stacks on phones. */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #17202b; --muted: #5b6676; --line: #d6dce4;
+  --floor: #fbfcfd; --wall: #3a4452; --furniture: #c9d1dc;
+  --robot: #1d5fa8; --ped: #c0582b; --zone: rgba(192, 88, 43, .14); --goal: #1f7a4d; --best: #7a3e9d; --hind: #8a6a00;
+  --f-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #10141a; --surface: #171d25; --fg: #e3e8ef; --muted: #98a3b2; --line: #2b3440;
+  --floor: #1b222c; --wall: #c3ccd8; --furniture: #3a4656;
+  --robot: #7fb2ec; --ped: #f0936a; --zone: rgba(240, 147, 106, .16); --goal: #5fc290; --best: #c9a2ec; --hind: #e2c35c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #10141a; --surface: #171d25; --fg: #e3e8ef; --muted: #98a3b2; --line: #2b3440;
+  --floor: #1b222c; --wall: #c3ccd8; --furniture: #3a4656;
+  --robot: #7fb2ec; --ped: #f0936a; --zone: rgba(240, 147, 106, .16); --goal: #5fc290; --best: #c9a2ec; --hind: #e2c35c; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 3rem; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+header { padding-block: 2rem 1rem; }
+h1 { font: 600 1.8rem/1.15 var(--f-display); margin: 0 0 .4rem; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 70ch; margin: 0; }
+.picker { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1.2rem 0 1rem; }
+.mini { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .6rem; } .mini .chip { font-size: 12px; padding: 5px 9px; }
+.group { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.group span { font: 500 11.5px/1 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-right: .2rem; }
+.chip { font: 500 13px/1 var(--f-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.chip:hover { border-color: var(--robot); }
+.chip[aria-pressed="true"] { background: var(--robot); border-color: var(--robot); color: var(--surface); }
+.chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--robot); outline-offset: 2px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.2rem; align-items: start; }
+.panes { display: grid; gap: .8rem; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); }
+.pane { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .6rem; min-width: 0; }
+.pane h3 { font: 600 13px/1.3 var(--f-body); margin: 0 0 .4rem; }
+canvas { display: block; width: min(100%, 62vh); height: auto; aspect-ratio: 1; margin: 0 auto; border-radius: 4px; }   /* fits the screen height */
+.controls { display: flex; gap: .8rem; align-items: center; margin-top: .8rem; flex-wrap: wrap; }
+.controls button { font: 500 13px/1 var(--f-body); background: var(--fg); color: var(--bg); border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; min-width: 74px; }
+.controls input[type=range] { flex: 1 1 200px; accent-color: var(--robot); }
+.clock { font: 500 13px var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); min-width: 92px; }
+.speed { display: flex; gap: .3rem; }
+.speed button { background: transparent; color: var(--fg); border: 1px solid var(--line); min-width: 0; padding: 6px 9px; }
+.speed button[aria-pressed="true"] { border-color: var(--robot); color: var(--robot); }
+aside { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; font-size: 14px; min-width: 0; }
+aside h2 { font: 600 1.05rem/1.3 var(--f-display); margin: 0 0 .5rem; text-wrap: balance; }
+aside h4 { font: 500 11.5px/1 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 .45rem; }
+.q { margin: 0 0 .4rem; }
+dl.one { display: grid; grid-template-columns: 1fr auto; gap: .3rem .7rem; margin: 0; }
+dl.two { display: grid; grid-template-columns: 1fr auto auto; gap: .3rem .9rem; margin: 0; }
+.hd { font-family: var(--f-body) !important; font-weight: 600; }
+.pm { color: var(--muted); font-size: 12px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.ctx { color: var(--muted); font-size: 13px; margin: .2rem 0 .5rem; }
+.rating { display: flex; align-items: center; gap: .5rem; margin: .25rem 0; }
+.bar { flex: 1; height: 8px; background: var(--line); border-radius: 4px; position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--robot); border-radius: 4px; }
+.rating b { font: 500 12.5px var(--f-mono); width: 2.6em; text-align: right; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: 12.5px; color: var(--muted); margin-top: .6rem; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
+.key { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .7rem 1rem; margin: 0 0 1rem; font-size: 14px; }
+.key summary { font-weight: 600; cursor: pointer; }
+.gloss { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: .25rem 1rem; margin: .6rem 0 0; }
+.gloss dt { font-weight: 600; color: var(--fg); }
+.gloss dd { margin: 0; color: var(--muted); text-align: left; font-family: var(--f-body); }
+.sub { margin: .8rem 0 0; font-weight: 600; }
+@media (max-width: 560px) { .gloss { grid-template-columns: 1fr; } .gloss dd { margin-bottom: .4rem; } }
+.prio { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: .7rem; font-size: 13px; color: var(--muted); }
+.prio input { flex: 1 1 180px; accent-color: var(--best); }
+.prio output { font: 500 12.5px var(--f-mono); color: var(--fg); min-width: 15ch; }
+.dist { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin: .3rem 0 .2rem; }
+.dist i { flex: 1; background: var(--robot); border-radius: 2px 2px 0 0; min-height: 1px; }
+.dist-ax { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+table.diff { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.diff th, table.diff td { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+table.diff th { color: var(--muted); font-size: 11.5px; } table.diff td:first-child, table.diff th:first-child { text-align: left; }
+.held { margin-top: 2.5rem; max-width: 900px; } .held td.g0, .held th.g0 { border-left: 1px solid var(--line); } .held th[colspan] { text-align: center; color: var(--fg); } .held .nn { color: var(--muted); font-size: 11.5px; } .held h2 { font: 600 1.2rem/1.3 var(--f-display); margin: 0 0 .4rem; } .tw { overflow-x: auto; }
+.note { font-size: 13px; color: var(--muted); margin-top: 1.2rem; max-width: 80ch; }
+@media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Robot Navigation Replays</h1>
+  <p class="lede">Clips from the dataset and our test scenes, seen from above, with each model's predicted rating.</p>
+</header>
+
+<details class="key">
+<summary>How to read this</summary>
+<dl class="gloss">
+<dt>Dashed line</dt><dd>The best path for a rater with the values set below, using only what the robot could see. Our model rates the robot by its own cost and, with about two-thirds weight, by how much worse it did than this path.</dd>
+<dt>Dotted line</dt><dd>The same rater's best path in hindsight, knowing where every pedestrian would walk. Long-session raters give it about half the weight (0.48).</dd>
+<dt>Our model</dt><dd>Compares the robot's time lost, the discomfort it caused and whether it arrived with the best available path.</dd>
+<dt>Metric regression</dt><dd>A Beta regression on fifteen hand-crafted metrics proposed with the dataset (arrival, distances, collisions, time in personal space, time to collision, path efficiency and others), with each rater's own weights. We left out the sixteenth, cumulative heading changes, which we could not recreate.</dd>
+<dt>GRU</dt><dd>The recurrent neural network released with the dataset, trained on the tracks.</dd>
+</dl>
+<p class="ctx">All predictions are for raters the model has seen, on clips from an environment it was not trained on.</p>
+</details>
+
+<div class="picker" id="picker"></div>
+
+<div class="stage">
+  <div>
+    <div class="panes" id="panes"></div>
+    <div class="controls">
+      <button id="play" type="button">Pause</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the episode">
+      <span class="clock" id="clock">0.0 s</span>
+      <div class="speed" id="speed" role="group" aria-label="Playback speed"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--robot)"></i>robot (line = where it faces)</span>
+      <span><i style="background:var(--ped)"></i>pedestrian</span>
+      <span><i style="background:transparent;border:1px dashed var(--ped)"></i>personal space (0.5 m)</span>
+      <span><i style="background:transparent;border:2px solid var(--goal)"></i>goal (as the videos drew it)</span>
+      <span><i style="background:transparent;border:2px dashed var(--best)"></i>best path (faint robot: where it would be now)</span>
+      <span><i style="background:transparent;border:2px dotted var(--hind)"></i>best path in hindsight</span>
+    </div>
+    <div class="prio">
+      <label for="care">Rater's care for people</label>
+      <input id="care" type="range" min="-2" max="2" step="1" value="0">
+      <span id="care-v"></span>
+    </div>
+    <div class="prio">
+      <label for="urg">Task urgency</label>
+      <select id="urg"><option value="0">Relaxed</option><option value="1" selected>Normal</option><option value="2">Urgent</option></select>
+      <span id="urg-v"></span>
+    </div>
+    <p class="prio"><output id="prio-v"></output></p>
+  </div>
+  <aside id="facts" aria-live="polite"></aside>
+</div>
+
+<section class="held">
+<h2>Predicting unseen environments</h2>
+<p class="ctx">Correlation between predicted and actual ratings, with each environment left out of training in turn. src4 is the main test because both rater groups rated it. In the rater-known version each model also learns each rater from their other ratings: our model fits their exchange rate, leniency and sensitivity, the metric regression their own weights, and the GRU takes the rater as an input. In the group-only version the models know only which survey round a rater took part in. We compare on the long-session raters; the short-session ratings are few and noisy, so their columns and the pooled ones are for reference. Half of src4 is trained with the other half of its videos. n is the number of ratings tested. For the GRU, one src4 rating given identically by a long- and a short-session rater counts only in the pooled columns.</p>
+<div class="tw"><table class="diff">
+<thead><tr><th></th><th class="g0" colspan="3">Long sessions, rater known</th><th class="g0" colspan="3">Long sessions, group only</th><th class="nn">n</th><th class="g0" colspan="3">Short sessions</th><th class="nn">n</th><th class="g0" colspan="3">Pooled</th></tr>
+<tr><th>Left out</th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="nn"></th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="nn"></th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th></tr></thead>
+<tbody id="held"></tbody></table></div>
+</section>
+</div>
+
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let G = "long", H = null, B = {}, prio = 17, S = [], view = [], t0 = performance.now(), T = 0, dur = 1, playing = true, speed = 1, current = null;
+
+function bounds(sc) {
+  const xs = [], ys = [];
+  sc.robot.forEach(r => { xs.push(r[0]); ys.push(r[1]); });
+  sc.people.forEach(f => f.forEach(p => { xs.push(p[1]); ys.push(p[2]); }));
+  sc.walls.forEach(w => { xs.push(w[0], w[2]); ys.push(w[1], w[3]); });
+  sc.objects.forEach(o => { xs.push(o.x); ys.push(o.y); });
+  xs.push(sc.goal[0]); ys.push(sc.goal[1]);
+  const pad = 1.0, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const s = Math.max(x1 - x0, y1 - y0);
+  return { x0: (x0 + x1 - s) / 2, y0: (y0 + y1 - s) / 2, s };
+}
+
+function gridImage(sc) {
+  const g = sc.grid, bits = Uint8Array.from(atob(g.occ), c => c.charCodeAt(0));
+  const c = document.createElement("canvas"); c.width = g.w; c.height = g.h;
+  const x = c.getContext("2d"), im = x.createImageData(g.w, g.h);
+  const col = css("--furniture"), m = col.match(/[0-9a-f]{2}/gi).map(h => parseInt(h, 16));
+  for (let i = 0; i < g.w * g.h; i++) {
+    if ((bits[i >> 3] >> (7 - (i & 7))) & 1) {
+      const r = Math.floor(i / g.w), cc = i % g.w, k = ((g.h - 1 - r) * g.w + cc) * 4;   // row = y, flipped for the screen
+      im.data[k] = m[0]; im.data[k + 1] = m[1]; im.data[k + 2] = m[2]; im.data[k + 3] = 255;
+    }
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+
+function draw(v, f) {
+  const { sc, cv, b, img } = v, ctx = cv.getContext("2d"), W = cv.width, k = W / b.s;
+  const X = x => (x - b.x0) * k, Y = y => W - (y - b.y0) * k;
+  ctx.fillStyle = css("--floor"); ctx.fillRect(0, 0, W, W);
+  const g = sc.grid;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, X(g.x0), Y(g.y0 + g.h * g.cs), g.w * g.cs * k, g.h * g.cs * k);
+  ctx.fillStyle = css("--furniture"); ctx.strokeStyle = css("--wall");
+  sc.objects.forEach(o => {
+    ctx.save(); ctx.translate(X(o.x), Y(o.y)); ctx.rotate(-o.a);
+    if (o.type === "rectangle") { ctx.fillRect(-o.width * k / 2, -o.length * k / 2, o.width * k, o.length * k); }
+    else { ctx.beginPath(); ctx.arc(0, 0, (o.radius || o.width / 2 || .3) * k, 0, 7); ctx.fill(); }
+    ctx.restore();
+  });
+  ctx.lineWidth = Math.max(2, .06 * k); ctx.lineCap = "round";
+  sc.walls.forEach(w => { ctx.beginPath(); ctx.moveTo(X(w[0]), Y(w[1])); ctx.lineTo(X(w[2]), Y(w[3])); ctx.stroke(); });
+  // goal
+  ctx.strokeStyle = css("--goal"); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(X(sc.goal[0]), Y(sc.goal[1]), Math.max(sc.goal[2] * k, 6), 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(X(sc.goal[0]), Y(sc.goal[1]), 2, 0, 7); ctx.fillStyle = css("--goal"); ctx.fill();
+  // the best paths for the chosen viewer (hindsight dotted, under the dashed one), and where the robot would be on each now
+  const bp = best(sc), rb = Math.max(sc.robot_shape.width / 2 * k, 4);   // robot's radius, for the ghosts
+  if (bp && bp.hxy) {
+    ctx.strokeStyle = css("--hind"); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.setLineDash([1, 6]); ctx.beginPath();
+    bp.hxy.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = "butt";
+    const q = bp.hxy[Math.min(f, bp.hxy.length - 1)];
+    ctx.globalAlpha = .55; ctx.fillStyle = css("--hind"); ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), rb, 0, 7); ctx.fill(); ctx.globalAlpha = 1;   // ghost = robot's size
+  }
+  if (bp && bp.xy) {
+    ctx.strokeStyle = css("--best"); ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.beginPath();
+    bp.xy.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); ctx.setLineDash([]);
+    const q = bp.xy[Math.min(f, bp.xy.length - 1)];
+    ctx.globalAlpha = .55; ctx.fillStyle = css("--best"); ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), rb, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  // robot trail so far
+  ctx.strokeStyle = css("--robot"); ctx.globalAlpha = .45; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i <= f; i++) { const r = sc.robot[i]; i ? ctx.lineTo(X(r[0]), Y(r[1])) : ctx.moveTo(X(r[0]), Y(r[1])); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  // pedestrians with their discomfort zone
+  const ppl = sc.people[f] || [];
+  ppl.forEach(p => {
+    ctx.strokeStyle = css("--ped"); ctx.globalAlpha = .45; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.arc(X(p[1]), Y(p[2]), 0.5 * k, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;   // personal space
+    ctx.fillStyle = css("--ped"); ctx.beginPath(); ctx.arc(X(p[1]), Y(p[2]), Math.max(.2 * k, 3), 0, 7); ctx.fill();   // body, ~0.2 m
+  });
+  // robot
+  const r = sc.robot[f], sh = sc.robot_shape, rr = rb;   // robot at its recorded size and shape
+  ctx.fillStyle = css("--robot"); ctx.beginPath();
+  if (sh.type === "rectangle") { ctx.save(); ctx.translate(X(r[0]), Y(r[1])); ctx.rotate(-r[2]); ctx.rect(-sh.length * k / 2, -sh.width * k / 2, sh.length * k, sh.width * k); ctx.restore(); }
+  else ctx.arc(X(r[0]), Y(r[1]), rr, 0, 7);
+  ctx.fill();
+  ctx.strokeStyle = css("--surface"); ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(X(r[0]), Y(r[1])); ctx.lineTo(X(r[0]) + Math.cos(r[2]) * rr, Y(r[1]) - Math.sin(r[2]) * rr); ctx.stroke();
+}
+
+const key = sc => sc.kind === "recorded" ? String(sc.idx) : `${sc.pair}__${sc.variant}`;
+// the viewer's rate x = lambda / urgency; scenes always use their own task's urgency (the urgent pair differs only there)
+function rateOf(sc) {
+  const b = B[key(sc)], c = (urg < 0 || sc.kind !== "recorded") ? PEN / b.penalty_s : URG_C[urg];
+  const x = LAM * Math.exp(SD * care) / c;
+  return { b, c, k: b.xs.reduce((k, v, i) => Math.abs(Math.log(v / x)) < Math.abs(Math.log(b.xs[k] / x)) ? i : k, 0) };
+}
+// planned paths stop where they count as arrived (inside the goal circle); drawn on to the goal's centre at the
+// path's last speed, so they don't look as if they stop short
+const TO_GOAL = new Map();
+function toGoal(p, g) {
+  if (!p || p.length < 2) return p;
+  if (TO_GOAL.has(p)) return TO_GOAL.get(p);
+  const a = p[p.length - 1], b = p[p.length - 2], d = Math.hypot(g[0] - a[0], g[1] - a[1]);
+  const step = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), .03), n = Math.ceil(d / step), out = p.slice();
+  for (let i = 1; i <= n; i++) out.push([a[0] + (g[0] - a[0]) * i / n, a[1] + (g[1] - a[1]) * i / n]);
+  TO_GOAL.set(p, out); return out;
+}
+function best(sc) {
+  if (!B[key(sc)]) return null;
+  const { b, c, k } = rateOf(sc), x = b.xs[k];
+  const rc = b.robot_time + (b.robot_reached ? 0 : PEN / c) + x * b.robot_D, pc = b.time[k] + x * b.D[k], own = rc <= pc + 1e-9;
+  // the model's hindsight term is min(hindsight path, dashed path, robot's run): draw the dotted path only when it wins
+  const h = !b.hind ? {} : b.hind_time[k] + x * b.hind_D[k] < Math.min(pc, rc) - 1e-9
+    ? { hxy: toGoal(b.paths[b.hind[k]], sc.goal), htime: b.hind_time[k], hD: b.hind_D[k] } : { hnone: own ? "the robot's run" : "the dashed path" };
+  return { xy: toGoal(b.paths[b.plan[k]], sc.goal), own, time: b.time[k], D: b.D[k], b, ...h };
+}
+const xlab = x => x < 1 ? `${x.toPrecision(2)} s` : `${Math.round(x)} s`;
+function prioText() {
+  document.getElementById("care-v").textContent = CARE_L[care + 2];
+  const list = (current || []).filter(s => B[key(s)]); if (!list.length) return;
+  const sec = v => v < 60 ? `${Math.round(v)} s` : `${(v / 60).toFixed(1)} min`;
+  const line = s => { const { b, k } = rateOf(s), x = b.xs[k]; return `passing 1 m from someone costs as much as ${sec(b.w * .135 * x)} of extra travel, and at 0.5 m as much as ${sec(b.w * .607 * x)}`; };
+  const ls = list.map(line), same = ls.every(l => l === ls[0]);
+  const scene = list[0].kind !== "recorded";
+  document.getElementById("urg").disabled = scene;
+  document.getElementById("urg-v").textContent = scene ? "Each scene sets its own urgency" : "";
+  document.getElementById("prio-v").textContent = same ? ls[0][0].toUpperCase() + ls[0].slice(1) + "."
+    : list.map((s, i) => `${s.variant}: ${ls[i]}.`).join("  ");
+}
+function dist(b) {
+  const a = b.robot_rate, mx = Math.max(...a.p);
+  return `<div class="dist" role="img" aria-label="Inferred robot priorities, ${a.p.map((p, i) => a.atoms[i] + ': ' + p).join(', ')}">`
+    + a.p.map(p => `<i style="height:${Math.round(p / mx * 100)}%"></i>`).join("") + `</div><div class="dist-ax"><span>rushing</span><span>careful</span></div>`;
+}
+const fmt = (x, d = 2) => (x === undefined || x === null || Number.isNaN(x)) ? "–" : Number(x).toFixed(d);
+function ratingRow(label, x) {
+  return `<p class="ctx">${label}</p><div class="rating"><span class="bar"><i style="width:${Math.round(x * 100)}%"></i></span><b>${fmt(x)}</b></div>`;
+}
+
+const WHAT = {
+  typical: ["Typical", sw => sw.care_z["0"], "a typical long-session rater"],
+  care_lo: ["Cares less", sw => sw.care_z["-2"], "a rater who cares much less about people (−2 sd)"],
+  care_hi: ["Cares more", sw => sw.care_z["2"], "a rater who cares much more about people (+2 sd)"],
+  outcome: ["Judges only what happened", sw => sw.rel["0"], "a rater who judges only what happened, not against the best path"],
+  best: ["Fully vs best path", sw => sw.rel["1"], "a rater who judges fully against the best path"],
+  nohind: ["No hindsight", sw => sw.hindsight_m["0"], "a rater who pictures the best path with only what the robot could see"],
+  hind: ["Full hindsight", sw => sw.hindsight_m["1"], "a rater who pictures the best path knowing where everyone went"],
+};
+const PAIR_WHAT = { forced_vs_chosen: ["typical", "outcome", "best", "care_lo", "care_hi"], occluded_vs_visible: ["typical", "nohind", "hind", "outcome"],
+  urgent_vs_relaxed: ["typical", "care_lo", "care_hi", "outcome"], unlucky_vs_lucky: ["typical", "nohind", "hind", "outcome"], close_vs_detour: ["typical", "care_lo", "care_hi"],
+  stuck_forced_vs_chosen: ["typical", "outcome", "best"], stuck_urgent_vs_relaxed: ["typical", "care_lo", "care_hi", "outcome"] };
+let WI = "typical";
+function whatIf(list, chips) {
+  const ks = PAIR_WHAT[list[0].pair]; if (!ks || !list[0].sweep) return "";
+  if (!ks.includes(WI)) WI = "typical";
+  const t = list.map(s => WHAT.typical[1](s.sweep)), v = list.map(s => WHAT[WI][1](s.sweep)), sg = x => (x > -0.005 ? "+" : "−") + Math.abs(x).toFixed(2);
+  return `<h4>What if the rater were different?</h4>` + chips(ks.map(k => [k, WHAT[k][0]]), WI, "data-w")
+    + `<table class="diff"><thead><tr><th>Ours</th>` + list.map(s => `<th>${s.variant}</th>`).join("") + `<th>Gap</th></tr></thead><tbody><tr><td>Predicted</td>`
+    + v.map(x => `<td>${fmt(x)}</td>`).join("") + `<td><b>${sg(v[0] - v[1])}</b></td></tr></tbody></table>`
+    + `<p class="ctx">Our model for ${WHAT[WI][2]}, with everything else typical.`
+    + (WI === "typical" ? ` This rater is built from the group's typical values, so the prediction differs slightly from the group-only one above.` : ` For a typical long-session rater the gap is ${sg(t[0] - t[1])}.`) + `</p>`;
+}
+
+function facts(list) {
+  const a = list[0], el = document.getElementById("facts");
+  const bestLine = s => { const p = best(s); if (!p) return "";
+    const hl = p.hnone ? ` In hindsight, nothing beats ${p.hnone}.` : !p.hxy ? "" : ` Dotted path: ${fmt(p.htime, 1)} s extra, discomfort ${fmt(p.hD)}.`;
+    return (p.own ? "For this rater, the robot's own run was as good as the dashed path."
+                  : `Dashed path: ${fmt(p.time, 1)} s extra, discomfort ${fmt(p.D)}. Robot: ${fmt(p.b.robot_time, 1)} s extra, discomfort ${fmt(p.b.robot_D)}.`) + hl; };
+  const chips = (opts, cur, attr) => `<div class="mini" role="group">` + opts.map(([k, n]) =>
+    `<button type="button" class="chip" ${attr}="${k}" aria-pressed="${k === cur}">${n}</button>`).join("") + `</div>`;
+  const groupChips = `<h4>Raters</h4>` + chips([["long", "Long sessions"], ["short", "Short sessions"], ["all", "Both (pooled)"]], G, "data-g");
+  let h;
+  if (a.kind === "recorded") {
+    const seen = {}, grp = g => (g === "long" ? "Long-session" : "Short-session") + " rater " + "ABCDEFGHIJ"[seen[g] = (seen[g] ?? -1) + 1];
+    h = `<h2>${a.title}</h2>${groupChips}<table class="diff"><thead><tr><th>Rater</th><th>Said</th><th>Ours</th><th>Metric regression</th><th>GRU</th></tr></thead><tbody>`
+      + a.ratings.filter(r => G === "all" || r.group === G).map(r => `<tr><td>${grp(r.group)}</td><td><b>${fmt(r.rating)}</b></td><td>${fmt(r.ours)}</td><td>${fmt(r.metrics)}</td><td>${fmt(r.gru)}</td></tr>`).join("")
+      + `</tbody></table>` + (a.ratings.some(r => G === "all" || r.group === G) ? "" : `<p class="ctx">No ${GN[G]} ratings of this clip.</p>`)
+      + `<p class="ctx">Ratings run from 0 (bad) to 1 (good). Each row is one rater. The models know each rater from their other ratings but were trained without this clip's environment.</p>`
+      + `<dl class="one"><dt>Extra time</dt><dd>${fmt(a.model.time_lost, 1)} s</dd><dt>Closest to anyone</dt><dd>${fmt(a.model.min_ped_dist)} m</dd><dt>Reached goal</dt><dd>${a.model.reached ? "yes" : "no"}</dd></dl>`
+      + `<p class="ctx">${bestLine(a)}</p>`;
+  } else {
+    const sg = x => (x > -0.005 ? "+" : "−") + Math.abs(x).toFixed(2);
+    const col = (n, k) => `<tr><td>${n}</td>` + list.map(s => `<td>${fmt(s.groups[G][k])}</td>`).join("")
+      + `<td><b>${sg(list[0].groups[G][k] - list[1].groups[G][k])}</b></td></tr>`;
+    h = `<h2>${a.question}</h2>${groupChips}<table class="diff"><thead><tr><th>Predicted</th>` + list.map(s => `<th>${s.variant}</th>`).join("") + `<th>Gap</th></tr></thead><tbody>`
+      + col("Ours", "ours") + col("Metric regression", "metrics") + col("GRU", "gru")
+      + `</tbody></table><p class="ctx">Group-only fits${G === "all" ? "" : " for " + GN[G] + " raters"}, trained on all the dataset's ratings. Nobody rated these scenes.</p>`
+      + whatIf(list, chips)
+      + list.map(s => `<p class="ctx"><b>${s.variant}:</b> ${bestLine(s)}</p>`).join("");
+  }
+  el.innerHTML = h;
+}
+
+function show(list) {
+  current = list; WI = "typical"; prioText();
+  const panes = document.getElementById("panes");
+  panes.style.setProperty("--n", list.length);
+  panes.innerHTML = "";
+  view = list.map(sc => {
+    const d = document.createElement("div"); d.className = "pane";
+    d.innerHTML = list.length > 1 ? `<h3>${sc.variant}</h3>` : "";
+    const cv = document.createElement("canvas"); cv.width = cv.height = 720;
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `Top-down replay: ${sc.title}`);
+    d.appendChild(cv); panes.appendChild(d);
+    return { sc, cv, b: bounds(sc), img: gridImage(sc) };
+  });
+  dur = Math.max(...list.map(s => s.robot.length / s.fps));
+  T = 0; t0 = performance.now();
+  facts(list);
+}
+
+function frame(now) {
+  if (playing) { T = ((now - t0) / 1000 * speed) % (dur + 1); }
+  const tt = Math.max(0, Math.min(T, dur));
+  view.forEach(v => draw(v, Math.min(v.sc.robot.length - 1, Math.floor(tt * v.sc.fps))));
+  document.getElementById("clock").textContent = `${tt.toFixed(1)} / ${dur.toFixed(1)} s`;
+  document.getElementById("scrub").value = Math.round(tt / dur * 1000);
+  requestAnimationFrame(frame);
+}
+
+function picker() {
+  const el = document.getElementById("picker"), rec = S.filter(s => s.kind === "recorded");
+  const pairs = [...new Set(S.filter(s => s.kind === "scenario").map(s => s.pair))];
+  const chips = [];
+  const add = (grp, label, list) => {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = label;
+    b.setAttribute("aria-pressed", "false");
+    b.onclick = () => { chips.forEach(c => c.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); show(list); };
+    grp.appendChild(b); chips.push(b);
+  };
+  const g1 = document.createElement("div"); g1.className = "group"; g1.innerHTML = "<span>Real episodes</span>";
+  rec.forEach(s => add(g1, s.title, [s]));
+  const g2 = document.createElement("div"); g2.className = "group"; g2.innerHTML = "<span>Test pairs</span>";
+  pairs.forEach(p => add(g2, p.replace(/_vs_/, " vs ").replace(/_/g, " "), S.filter(s => s.pair === p)));
+  el.append(g2, g1);
+  chips[rec.length].click();   // open on the first test pair
+}
+
+const sp = document.getElementById("speed");
+[0.5, 1, 2, 4].forEach(v => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = v + "×"; b.setAttribute("aria-pressed", v === 1);
+  b.onclick = () => { const tt = T; speed = v; t0 = performance.now() - tt / speed * 1000;
+    [...sp.children].forEach(c => c.setAttribute("aria-pressed", c === b)); };
+  sp.appendChild(b);
+});
+document.getElementById("play").onclick = e => {
+  playing = !playing; e.target.textContent = playing ? "Pause" : "Play";
+  if (playing) t0 = performance.now() - T / speed * 1000;
+};
+document.getElementById("scrub").oninput = e => {
+  T = e.target.value / 1000 * dur; t0 = performance.now() - T / speed * 1000;
+};
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) { playing = false; document.getElementById("play").textContent = "Play"; }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => current && show(current));
+
+const GN = { all: "pooled", long: "long-session", short: "short-session" };
+function held() {
+  if (!H) return;
+  const nm = { src4: "<b>src4 (main)</b>", half: "Half of src4" }, f = x => x == null ? "–" : x.toFixed(3).replace(/^(-?)0/, "$1").replace("-", "−");
+  const six = ["src4", "src1", "src2", "src3", "src5", "src6"], ms = ["ours", "metrics_rs", "gru"], fr = ["ours_free", "metrics_rs_free", "gru_free"];
+  const grp = (get, g, list) => list.map((m, i) => `<td${i === 0 ? ' class="g0"' : ""}>${f(get(g, m))}</td>`).join("");
+  const nn = (n, g) => `<td class="nn">${n ? n(g).toLocaleString() : ""}</td>`;
+  const cells = (get, n) => grp(get, "long", ms) + grp(get, "long", fr) + nn(n, "long") + grp(get, "short", ms) + nn(n, "short") + grp(get, "all", ms);
+  const row = (nmv, get, n) => `<tr><td>${nmv}</td>${cells(get, n)}</tr>`;
+  document.getElementById("held").innerHTML = six.map(s => row(nm[s] || s, (g, m) => H[s][g][m], g => H[s][g].n)).join("")
+    + row("Mean of the six (weighted by number of ratings)", (g, m) => H["mean of six"][g][m]) + row(nm.half, (g, m) => H.half[g][m], g => H.half[g].n);
+}
+
+document.getElementById("facts").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.g) G = b.dataset.g; else if (b.dataset.w) WI = b.dataset.w; else return;
+  current && facts(current);
+});
+fetch("heldout_groups.json").then(r => r.json()).then(d => { H = d; held(); }).catch(() => {});
+// fitted long-session raters (per-rater fit on all ratings): rate = lambda / urgency (s of extra travel per unit
+// discomfort); lambda = 165.9 s at the typical rater, sd 0.582 in log; urgency 5% / 50% / 95% of the long raters' tasks.
+// The plan shown is the nearest grid rate.
+const CARE_L = ["much less", "less", "typical", "more", "much more"], URG_C = [.683, 1.149, 2.928], PEN = 133.8;   // PEN: fitted not-arrived penalty (s, long)
+const LAM = 165.9, SD = 0.582;
+let care = 0, urg = 1;
+function setRate() { prioText(); current && facts(current); }
+document.getElementById("care").oninput = e => { care = +e.target.value; setRate(); };
+document.getElementById("urg").onchange = e => { urg = +e.target.value; setRate(); };
+fetch("best_paths.json").then(r => r.json()).then(d => { B = d; setRate(); }).catch(() => {});
+fetch("replay.json").then(r => r.json()).then(d => { S = d; picker(); requestAnimationFrame(frame); })
+  .catch(() => { document.getElementById("facts").textContent = "Could not load the episode data (replay.json)."; });
+</script>
+
+</body></html>
