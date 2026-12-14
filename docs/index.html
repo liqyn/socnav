@@ -85,7 +85,7 @@ table.diff th { color: var(--muted); }
 table.diff tr.main td { font-weight: 600; color: var(--fg); }
 table.diff tr.minor td { color: var(--muted); }
 .more { margin-top: .8rem; font-size: 13px; color: var(--muted); } .more summary { cursor: pointer; color: var(--fg); font-weight: 500; } table.diff td:first-child, table.diff th:first-child { text-align: left; }
-.held { margin-top: 2.5rem; max-width: 900px; } .held td.g0, .held th.g0 { border-left: 1px solid var(--line); } .held th[colspan] { text-align: center; color: var(--fg); } .held .nn { color: var(--muted); font-size: 12px; } .held h2 { font: 600 1.2rem/1.3 var(--f-display); margin: 0 0 .4rem; } .tw { overflow-x: auto; }
+.held { margin-top: 2.5rem; max-width: 900px; } .held td.g0, .held th.g0 { border-left: 1px solid var(--line); } .held th[colspan] { text-align: center; color: var(--fg); padding-bottom: 2px; } .held th { white-space: nowrap; } .held td:first-child, .held th:first-child { text-align: left; white-space: nowrap; padding-right: 12px; } .held tbody td { padding-block: 5px; } .held tr + tr th:not(:first-child), .held tbody td:not(:first-child) { width: 3.4em; padding-left: 8px; } .held td.g0, .held tr + tr th.g0 { padding-left: 12px; } .held .nn { color: var(--muted); } .held ul.ctx { padding-left: 1.2rem; margin: .4rem 0 .8rem; } .held ul.ctx li { margin-bottom: .35rem; } .held td b { font-weight: 700; color: var(--fg); } .held h2 { font: 600 1.2rem/1.3 var(--f-display); margin: 0 0 .4rem; } .tw { overflow-x: auto; }
 .note { font-size: 13px; color: var(--muted); margin-top: 1.2rem; max-width: 80ch; }
 @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .panes { grid-template-columns: minmax(0, 1fr); } }
@@ -147,10 +147,15 @@ table.diff tr.minor td { color: var(--muted); }
 <section class="held">
 <h2>Predicting unseen environments</h2>
 <p class="ctx">Correlation between predicted and actual ratings, with each environment left out of training in turn. Higher is better.</p>
-<details class="more"><summary>About this table</summary><p class="ctx">src4 is the main test because both rater groups rated it. In the rater-known version each model also learns each rater from their other ratings: our model fits their exchange rate, leniency and sensitivity, the metric regression their own weights, and the GRU takes the rater as an input. In the group-only version the models know only which survey round a rater took part in. We compare on the long-session raters; the short-session ratings are few and noisy, so their columns and the pooled ones are for reference. Half of src4 is trained with the other half of its videos. n is the number of ratings tested. For the GRU, one src4 rating given identically by a long- and a short-session rater counts only in the pooled columns.</p></details>
+<details class="more"><summary>About this table</summary><ul class="ctx">
+<li><b>Rows.</b> The dataset has six environments, src1 to src6. Each row trains on five and tests on the one left out. Half of src4 trains on the other half of its videos.</li>
+<li><b>Raters.</b> The ratings come from two survey rounds of 11 raters each. Long-session raters each rated about 270 clips; short-session raters about 77, and their ratings are less predictable for every model. We compare models on the long-session raters; the short-session and pooled (both groups) columns are for reference.</li>
+<li><b>Rater known or group only.</b> With the rater known, each model also learns each rater from their other ratings: our model fits their exchange rate, leniency and sensitivity, the metric regression their own weights, and the GRU takes the rater as an input. With group only, a model knows just which group the rater belongs to. The short-session and pooled columns are rater known.</li>
+<li><b>Reading it.</b> Bold is the best of the three models in each group. Metrics is the metric regression. The weighted mean averages the six environments by their number of ratings. For the GRU, one src4 rating given identically by a long- and a short-session rater counts only in the pooled columns.</li>
+</ul></details>
 <div class="tw"><table class="diff">
-<thead><tr><th></th><th class="g0" colspan="3">Long sessions, rater known</th><th class="g0" colspan="3">Long sessions, group only</th><th class="nn">n</th><th class="g0" colspan="3">Short sessions</th><th class="nn">n</th><th class="g0" colspan="3">Pooled</th></tr>
-<tr><th>Left out</th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="nn"></th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="nn"></th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th></tr></thead>
+<thead><tr><th rowspan="2" style="vertical-align: bottom">Left out</th><th class="g0" colspan="3">Long, rater known</th><th class="g0" colspan="3">Long, group only</th><th class="g0" colspan="3">Short sessions</th><th class="g0" colspan="3">Pooled</th><th class="g0" colspan="2">Ratings tested</th></tr>
+<tr><th class="g0">Ours</th><th>Metrics</th><th>GRU</th><th class="g0">Ours</th><th>Metrics</th><th>GRU</th><th class="g0">Ours</th><th>Metrics</th><th>GRU</th><th class="g0">Ours</th><th>Metrics</th><th>GRU</th><th class="g0">Long</th><th>Short</th></tr></thead>
 <tbody id="held"></tbody></table></div>
 </section>
 </div>
@@ -411,14 +416,18 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => curr
 const GN = { all: "pooled", long: "long-session", short: "short-session" };
 function held() {
   if (!H) return;
-  const nm = { src4: "<b>src4 (main)</b>", half: "Half of src4" }, f = x => x == null ? "–" : x.toFixed(3).replace(/^(-?)0/, "$1").replace("-", "−");
-  const six = ["src4", "src1", "src2", "src3", "src5", "src6"], ms = ["ours", "metrics_rs", "gru"], fr = ["ours_free", "metrics_rs_free", "gru_free"];
-  const grp = (get, g, list) => list.map((m, i) => `<td${i === 0 ? ' class="g0"' : ""}>${f(get(g, m))}</td>`).join("");
-  const nn = (n, g) => `<td class="nn">${n ? n(g).toLocaleString() : ""}</td>`;
-  const cells = (get, n) => grp(get, "long", ms) + grp(get, "long", fr) + nn(n, "long") + grp(get, "short", ms) + nn(n, "short") + grp(get, "all", ms);
+  const nm = { half: "Half of src4" }, f = x => x == null ? "–" : x.toFixed(3).replace(/^(-?)0/, "$1").replace("-", "−");
+  const six = ["src1", "src2", "src3", "src4", "src5", "src6"], ms = ["ours", "metrics_rs", "gru"], fr = ["ours_free", "metrics_rs_free", "gru_free"];
+  const grp = (get, g, list) => {
+    const v = list.map(m => get(g, m));
+    const best = Math.max(...v.filter(x => x != null));
+    return v.map((x, i) => `<td${i === 0 ? ' class="g0"' : ""}>${x === best ? `<b>${f(x)}</b>` : f(x)}</td>`).join("");
+  };
+  const nn = (n, g, first) => `<td class="nn${first ? " g0" : ""}">${n ? n(g).toLocaleString() : ""}</td>`;
+  const cells = (get, n) => grp(get, "long", ms) + grp(get, "long", fr) + grp(get, "short", ms) + grp(get, "all", ms) + nn(n, "long", true) + nn(n, "short");
   const row = (nmv, get, n) => `<tr><td>${nmv}</td>${cells(get, n)}</tr>`;
-  document.getElementById("held").innerHTML = six.map(s => row(nm[s] || s, (g, m) => H[s][g][m], g => H[s][g].n)).join("")
-    + row("Mean of the six (weighted by number of ratings)", (g, m) => H["mean of six"][g][m]) + row(nm.half, (g, m) => H.half[g][m], g => H.half[g].n);
+  document.getElementById("held").innerHTML = row("<b>Weighted mean</b>", (g, m) => H["mean of six"][g][m], g => six.reduce((t, s) => t + H[s][g].n, 0))
+    + six.map(s => row(nm[s] || s, (g, m) => H[s][g][m], g => H[s][g].n)).join("") + row(nm.half, (g, m) => H.half[g][m], g => H.half[g].n);
 }
 
 document.getElementById("facts").addEventListener("click", e => {
