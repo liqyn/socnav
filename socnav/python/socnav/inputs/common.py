@@ -17,7 +17,9 @@ _CFG: Config | None = None
 def config_from_argv() -> Config:
     """`<config.yaml> [section.key=value ...]`; values are parsed as YAML (e.g. data.sources=[src1,src2])."""
     if len(sys.argv) < 2:
-        sys.exit(f"usage: python -m {sys.modules['__main__'].__spec__.name} <config.yaml> [section.key=value ...]")
+        spec = sys.modules["__main__"].__spec__
+        prog = f"-m {spec.name}" if spec else sys.argv[0]
+        sys.exit(f"usage: python {prog} <config.yaml> [section.key=value ...]")
     over = {}
     for arg in sys.argv[2:]:
         key, _, val = arg.partition("=")

@@ -30,13 +30,14 @@ h1 { font: 600 1.8rem/1.15 var(--f-display); margin: 0 0 .4rem; text-wrap: balan
 .picker { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1.2rem 0 1rem; }
 .mini { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 .6rem; } .mini .chip { font-size: 12px; padding: 5px 9px; }
 .group { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
-.group span { font: 500 11.5px/1 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-right: .2rem; }
+.group span { font: 500 12px/1 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-right: .2rem; }
 .chip { font: 500 13px/1 var(--f-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line);
   border-radius: 999px; padding: 7px 12px; cursor: pointer; }
 .chip:hover { border-color: var(--robot); }
 .chip[aria-pressed="true"] { background: var(--robot); border-color: var(--robot); color: var(--surface); }
 .chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--robot); outline-offset: 2px; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.2rem; align-items: start; }
+.stage > div:first-child { align-self: center; }
 .panes { display: grid; gap: .8rem; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); }
 .pane { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .6rem; min-width: 0; }
 .pane h3 { font: 600 13px/1.3 var(--f-body); margin: 0 0 .4rem; }
@@ -48,9 +49,9 @@ canvas { display: block; width: min(100%, 62vh); height: auto; aspect-ratio: 1; 
 .speed { display: flex; gap: .3rem; }
 .speed button { background: transparent; color: var(--fg); border: 1px solid var(--line); min-width: 0; padding: 6px 9px; }
 .speed button[aria-pressed="true"] { border-color: var(--robot); color: var(--robot); }
-aside { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; font-size: 14px; min-width: 0; }
+aside { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; font-size: 13px; min-width: 0; }
 aside h2 { font: 600 1.05rem/1.3 var(--f-display); margin: 0 0 .5rem; text-wrap: balance; }
-aside h4 { font: 500 11.5px/1 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 .45rem; }
+aside h4 { font: 500 12px/1.35 var(--f-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 1rem 0 .45rem; }
 .q { margin: 0 0 .4rem; }
 dl.one { display: grid; grid-template-columns: 1fr auto; gap: .3rem .7rem; margin: 0; }
 dl.two { display: grid; grid-template-columns: 1fr auto auto; gap: .3rem .9rem; margin: 0; }
@@ -62,10 +63,10 @@ dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; 
 .rating { display: flex; align-items: center; gap: .5rem; margin: .25rem 0; }
 .bar { flex: 1; height: 8px; background: var(--line); border-radius: 4px; position: relative; }
 .bar i { position: absolute; inset: 0 auto 0 0; background: var(--robot); border-radius: 4px; }
-.rating b { font: 500 12.5px var(--f-mono); width: 2.6em; text-align: right; }
-.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: 12.5px; color: var(--muted); margin-top: .6rem; }
+.rating b { font: 500 12px var(--f-mono); width: 2.6em; text-align: right; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: 12px; color: var(--muted); margin-top: .6rem; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .35rem; vertical-align: -1px; }
-.key { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .7rem 1rem; margin: 0 0 1rem; font-size: 14px; }
+.key { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .7rem 1rem; margin: 0 0 1rem; }
 .key summary { font-weight: 600; cursor: pointer; }
 .gloss { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: .25rem 1rem; margin: .6rem 0 0; }
 .gloss dt { font-weight: 600; color: var(--fg); }
@@ -74,14 +75,17 @@ dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; 
 @media (max-width: 560px) { .gloss { grid-template-columns: 1fr; } .gloss dd { margin-bottom: .4rem; } }
 .prio { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: .7rem; font-size: 13px; color: var(--muted); }
 .prio input { flex: 1 1 180px; accent-color: var(--best); }
-.prio output { font: 500 12.5px var(--f-mono); color: var(--fg); min-width: 15ch; }
+.prio output { font: 13px/1.5 var(--f-body); color: var(--muted); white-space: pre-line; }
 .dist { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin: .3rem 0 .2rem; }
 .dist i { flex: 1; background: var(--robot); border-radius: 2px 2px 0 0; min-height: 1px; }
-.dist-ax { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.dist-ax { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 table.diff { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 table.diff th, table.diff td { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
-table.diff th { color: var(--muted); font-size: 11.5px; } table.diff td:first-child, table.diff th:first-child { text-align: left; }
-.held { margin-top: 2.5rem; max-width: 900px; } .held td.g0, .held th.g0 { border-left: 1px solid var(--line); } .held th[colspan] { text-align: center; color: var(--fg); } .held .nn { color: var(--muted); font-size: 11.5px; } .held h2 { font: 600 1.2rem/1.3 var(--f-display); margin: 0 0 .4rem; } .tw { overflow-x: auto; }
+table.diff th { color: var(--muted); }
+table.diff tr.main td { font-weight: 600; color: var(--fg); }
+table.diff tr.minor td { color: var(--muted); }
+.more { margin-top: .8rem; font-size: 13px; color: var(--muted); } .more summary { cursor: pointer; color: var(--fg); font-weight: 500; } table.diff td:first-child, table.diff th:first-child { text-align: left; }
+.held { margin-top: 2.5rem; max-width: 900px; } .held td.g0, .held th.g0 { border-left: 1px solid var(--line); } .held th[colspan] { text-align: center; color: var(--fg); } .held .nn { color: var(--muted); font-size: 12px; } .held h2 { font: 600 1.2rem/1.3 var(--f-display); margin: 0 0 .4rem; } .tw { overflow-x: auto; }
 .note { font-size: 13px; color: var(--muted); margin-top: 1.2rem; max-width: 80ch; }
 @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .panes { grid-template-columns: minmax(0, 1fr); } }
@@ -96,6 +100,7 @@ table.diff th { color: var(--muted); font-size: 11.5px; } table.diff td:first-ch
 <details class="key">
 <summary>How to read this</summary>
 <dl class="gloss">
+<dt>Map</dt><dd>The robot is blue (its line shows where it faces), pedestrians orange with their 0.5 m personal space, the goal green as the videos drew it. A faint dot on each best path shows where the robot would be now on it.</dd>
 <dt>Dashed line</dt><dd>The best path for a rater with the values set below, using only what the robot could see. Our model rates the robot by its own cost and, with about two-thirds weight, by how much worse it did than this path.</dd>
 <dt>Dotted line</dt><dd>The same rater's best path in hindsight, knowing where every pedestrian would walk. Long-session raters give it about half the weight (0.48).</dd>
 <dt>Our model</dt><dd>Compares the robot's time lost, the discomfort it caused and whether it arrived with the best available path.</dd>
@@ -117,11 +122,11 @@ table.diff th { color: var(--muted); font-size: 11.5px; } table.diff td:first-ch
       <div class="speed" id="speed" role="group" aria-label="Playback speed"></div>
     </div>
     <div class="legend">
-      <span><i style="background:var(--robot)"></i>robot (line = where it faces)</span>
+      <span><i style="background:var(--robot)"></i>robot</span>
       <span><i style="background:var(--ped)"></i>pedestrian</span>
-      <span><i style="background:transparent;border:1px dashed var(--ped)"></i>personal space (0.5 m)</span>
-      <span><i style="background:transparent;border:2px solid var(--goal)"></i>goal (as the videos drew it)</span>
-      <span><i style="background:transparent;border:2px dashed var(--best)"></i>best path (faint robot: where it would be now)</span>
+      <span><i style="background:transparent;border:1px dashed var(--ped)"></i>personal space</span>
+      <span><i style="background:transparent;border:2px solid var(--goal)"></i>goal</span>
+      <span><i style="background:transparent;border:2px dashed var(--best)"></i>best path</span>
       <span><i style="background:transparent;border:2px dotted var(--hind)"></i>best path in hindsight</span>
     </div>
     <div class="prio">
@@ -141,7 +146,8 @@ table.diff th { color: var(--muted); font-size: 11.5px; } table.diff td:first-ch
 
 <section class="held">
 <h2>Predicting unseen environments</h2>
-<p class="ctx">Correlation between predicted and actual ratings, with each environment left out of training in turn. src4 is the main test because both rater groups rated it. In the rater-known version each model also learns each rater from their other ratings: our model fits their exchange rate, leniency and sensitivity, the metric regression their own weights, and the GRU takes the rater as an input. In the group-only version the models know only which survey round a rater took part in. We compare on the long-session raters; the short-session ratings are few and noisy, so their columns and the pooled ones are for reference. Half of src4 is trained with the other half of its videos. n is the number of ratings tested. For the GRU, one src4 rating given identically by a long- and a short-session rater counts only in the pooled columns.</p>
+<p class="ctx">Correlation between predicted and actual ratings, with each environment left out of training in turn. Higher is better.</p>
+<details class="more"><summary>About this table</summary><p class="ctx">src4 is the main test because both rater groups rated it. In the rater-known version each model also learns each rater from their other ratings: our model fits their exchange rate, leniency and sensitivity, the metric regression their own weights, and the GRU takes the rater as an input. In the group-only version the models know only which survey round a rater took part in. We compare on the long-session raters; the short-session ratings are few and noisy, so their columns and the pooled ones are for reference. Half of src4 is trained with the other half of its videos. n is the number of ratings tested. For the GRU, one src4 rating given identically by a long- and a short-session rater counts only in the pooled columns.</p></details>
 <div class="tw"><table class="diff">
 <thead><tr><th></th><th class="g0" colspan="3">Long sessions, rater known</th><th class="g0" colspan="3">Long sessions, group only</th><th class="nn">n</th><th class="g0" colspan="3">Short sessions</th><th class="nn">n</th><th class="g0" colspan="3">Pooled</th></tr>
 <tr><th>Left out</th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="nn"></th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th><th class="nn"></th><th class="g0">Ours</th><th>Metric regression</th><th>GRU</th></tr></thead>
@@ -267,13 +273,13 @@ function prioText() {
   document.getElementById("care-v").textContent = CARE_L[care + 2];
   const list = (current || []).filter(s => B[key(s)]); if (!list.length) return;
   const sec = v => v < 60 ? `${Math.round(v)} s` : `${(v / 60).toFixed(1)} min`;
-  const line = s => { const { b, k } = rateOf(s), x = b.xs[k]; return `passing 1 m from someone costs as much as ${sec(b.w * .135 * x)} of extra travel, and at 0.5 m as much as ${sec(b.w * .607 * x)}`; };
+  const line = s => { const { b, k } = rateOf(s), x = b.xs[k]; return `passing 1 m from someone is worth ${sec(b.w * .135 * x)} of extra travel, 0.5 m is worth ${sec(b.w * .607 * x)}`; };
   const ls = list.map(line), same = ls.every(l => l === ls[0]);
   const scene = list[0].kind !== "recorded";
   document.getElementById("urg").disabled = scene;
   document.getElementById("urg-v").textContent = scene ? "Each scene sets its own urgency" : "";
   document.getElementById("prio-v").textContent = same ? ls[0][0].toUpperCase() + ls[0].slice(1) + "."
-    : list.map((s, i) => `${s.variant}: ${ls[i]}.`).join("  ");
+    : list.map((s, i) => `${s.variant}: ${ls[i]}.`).join("\n");
 }
 function dist(b) {
   const a = b.robot_rate, mx = Math.max(...a.p);
@@ -303,10 +309,10 @@ function whatIf(list, chips) {
   if (!ks.includes(WI)) WI = "typical";
   const t = list.map(s => WHAT.typical[1](s.sweep)), v = list.map(s => WHAT[WI][1](s.sweep)), sg = x => (x > -0.005 ? "+" : "−") + Math.abs(x).toFixed(2);
   return `<h4>What if the rater were different?</h4>` + chips(ks.map(k => [k, WHAT[k][0]]), WI, "data-w")
-    + `<table class="diff"><thead><tr><th>Ours</th>` + list.map(s => `<th>${s.variant}</th>`).join("") + `<th>Gap</th></tr></thead><tbody><tr><td>Predicted</td>`
-    + v.map(x => `<td>${fmt(x)}</td>`).join("") + `<td><b>${sg(v[0] - v[1])}</b></td></tr></tbody></table>`
+    + `<table class="diff"><thead><tr><th>Ours</th>` + list.map(s => `<th>${s.variant}</th>`).join("") + `<th>Gap</th></tr></thead><tbody><tr class="main"><td>Predicted</td>`
+    + v.map(x => `<td>${fmt(x)}</td>`).join("") + `<td>${sg(v[0] - v[1])}</td></tr></tbody></table>`
     + `<p class="ctx">Our model for ${WHAT[WI][2]}, with everything else typical.`
-    + (WI === "typical" ? ` This rater is built from the group's typical values, so the prediction differs slightly from the group-only one above.` : ` For a typical long-session rater the gap is ${sg(t[0] - t[1])}.`) + `</p>`;
+    + (WI === "typical" ? "" : ` For a typical long-session rater the gap is ${sg(t[0] - t[1])}.`) + `</p>`;
 }
 
 function facts(list) {
@@ -324,18 +330,18 @@ function facts(list) {
     h = `<h2>${a.title}</h2>${groupChips}<table class="diff"><thead><tr><th>Rater</th><th>Said</th><th>Ours</th><th>Metric regression</th><th>GRU</th></tr></thead><tbody>`
       + a.ratings.filter(r => G === "all" || r.group === G).map(r => `<tr><td>${grp(r.group)}</td><td><b>${fmt(r.rating)}</b></td><td>${fmt(r.ours)}</td><td>${fmt(r.metrics)}</td><td>${fmt(r.gru)}</td></tr>`).join("")
       + `</tbody></table>` + (a.ratings.some(r => G === "all" || r.group === G) ? "" : `<p class="ctx">No ${GN[G]} ratings of this clip.</p>`)
-      + `<p class="ctx">Ratings run from 0 (bad) to 1 (good). Each row is one rater. The models know each rater from their other ratings but were trained without this clip's environment.</p>`
-      + `<dl class="one"><dt>Extra time</dt><dd>${fmt(a.model.time_lost, 1)} s</dd><dt>Closest to anyone</dt><dd>${fmt(a.model.min_ped_dist)} m</dd><dt>Reached goal</dt><dd>${a.model.reached ? "yes" : "no"}</dd></dl>`
-      + `<p class="ctx">${bestLine(a)}</p>`;
+      + `<p class="ctx">0 = bad, 1 = good. The models were trained without this clip's environment.</p>`
+      + `<details class="more"><summary>What the robot did</summary><dl class="one"><dt>Extra time</dt><dd>${fmt(a.model.time_lost, 1)} s</dd><dt>Closest to anyone</dt><dd>${fmt(a.model.min_ped_dist)} m</dd><dt>Reached goal</dt><dd>${a.model.reached ? "yes" : "no"}</dd></dl>`
+      + `<p class="ctx">${bestLine(a)}</p></details>`;
   } else {
     const sg = x => (x > -0.005 ? "+" : "−") + Math.abs(x).toFixed(2);
-    const col = (n, k) => `<tr><td>${n}</td>` + list.map(s => `<td>${fmt(s.groups[G][k])}</td>`).join("")
-      + `<td><b>${sg(list[0].groups[G][k] - list[1].groups[G][k])}</b></td></tr>`;
+    const col = (n, k, c) => `<tr class="${c}"><td>${n}</td>` + list.map(s => `<td>${fmt(s.groups[G][k])}</td>`).join("")
+      + `<td>${sg(list[0].groups[G][k] - list[1].groups[G][k])}</td></tr>`;
     h = `<h2>${a.question}</h2>${groupChips}<table class="diff"><thead><tr><th>Predicted</th>` + list.map(s => `<th>${s.variant}</th>`).join("") + `<th>Gap</th></tr></thead><tbody>`
-      + col("Ours", "ours") + col("Metric regression", "metrics") + col("GRU", "gru")
+      + col("Ours", "ours", "main") + col("Metric regression", "metrics", "minor") + col("GRU", "gru", "minor")
       + `</tbody></table><p class="ctx">Group-only fits${G === "all" ? "" : " for " + GN[G] + " raters"}, trained on all the dataset's ratings. Nobody rated these scenes.</p>`
       + whatIf(list, chips)
-      + list.map(s => `<p class="ctx"><b>${s.variant}:</b> ${bestLine(s)}</p>`).join("");
+      + `<details class="more"><summary>Path costs</summary>` + list.map(s => `<p class="ctx"><b>${s.variant}:</b> ${bestLine(s)}</p>`).join("") + `</details>`;
   }
   el.innerHTML = h;
 }

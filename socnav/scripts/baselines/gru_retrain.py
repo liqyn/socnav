@@ -35,7 +35,7 @@ from torch.utils.data import DataLoader
 
 RAW = Path(os.environ["SOCNAV_DATA"]).resolve() / "raw"
 RESULTS = Path(os.environ["SOCNAV_RESULTS"]).resolve()   # before the chdir below
-BASELINE = Path(os.environ["SOCNAV_EXTERNAL"]).resolve() / "SocNavData2026/baseline"
+BASELINE = Path(__file__).resolve().parents[3] / "external/SocNavData2026/baseline"   # the dataset's code, a submodule
 sys.path.insert(0, str(BASELINE))
 os.chdir(BASELINE)
 from dataset_rnn import TrajectoryDataset, collate_fn  # noqa: E402
@@ -50,7 +50,7 @@ def file_raters() -> dict:
     from socnav.inputs.config import Config
     from socnav.inputs.ratings import ratings_table
     here = os.getcwd()
-    os.chdir(Path(__file__).resolve().parents[2])            # env paths are relative to the repo
+    os.chdir(Path(__file__).resolve().parents[2])            # params/ paths are relative to socnav/
     try:
         R = ratings_table(Config.from_yaml("params/setup.yaml"))
     finally:
@@ -123,7 +123,8 @@ def split(holdout: str):
 def main(holdout: str):
     C = yaml.safe_load(open(BASELINE / "train.yaml"))
     C["MAX_PATIENCE"] = int(os.environ.get("GRU_PATIENCE", C["MAX_PATIENCE"]))   # sensitivity check; theirs is 20
-    torch.set_num_threads(int(os.environ["GRU_THREADS"]))
+    if "GRU_THREADS" in os.environ:                          # CPU threads; torch's own choice otherwise
+        torch.set_num_threads(int(os.environ["GRU_THREADS"]))
     dev = torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")   # GPU when there is one
     torch.manual_seed(C["SEED"])
     np.random.seed(C["SEED"])

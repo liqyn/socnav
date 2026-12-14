@@ -1,0 +1,4 @@
+[submodule "external/SocNavData2026"]
+	path = external/SocNavData2026
+	url = https://github.com/SocNavData/SocNavData2026
+	ignore = untracked

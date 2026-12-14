@@ -7,7 +7,6 @@ Writes into paper/tests/run/, one set per fit.sh run:
              plus 77 refits with other MCMC seeds (seeds.py)
     other    other_splits/ and other_yaml/: the other rater group, a left-out rater, and new clips
     scenes   yaml_scenes/: the final model on all ratings, scored on the hand-crafted scenes, with seeds 0-3 (rhat.py)
-             and once without the comparison
 Every config is the final model (results/heldout/fits/ours_per_rater.yaml, or results/scenes/fits/ for the scenes)
 with switches that already exist in value_model.jl.
 """
@@ -135,11 +134,10 @@ def scenes_set():
     for fit, model in (("per_rater", "ours_per_rater"), ("group_only", "ours_group_only")):
         ts = open(f"results/scenes/fits/ours_{fit}.yaml").read()
         spec = re.search(rf"^  {model}: \{{(.*)\}}$", ts, re.M).group(1)
-        for v, s, seeds in (("final", spec, (0, 1, 2, 3)), ("no_comparison", spec + ", rel_fixed: 0.0", (0,))):
-            for sd in seeds:
-                name = f"{v}_{fit}_seed{sd}"
-                y = config(ts, ratings, f"{RUN}/out_scenes", f"  {model}: {{{s}}}", name, sd)
-                open(f"{yamls}/{name}.yaml", "w").write(y)
+        for sd in (0, 1, 2, 3):
+            name = f"final_{fit}_seed{sd}"
+            y = config(ts, ratings, f"{RUN}/out_scenes", f"  {model}: {{{spec}}}", name, sd)
+            open(f"{yamls}/{name}.yaml", "w").write(y)
     print(len(os.listdir(yamls)), "configs in", yamls)
 
 

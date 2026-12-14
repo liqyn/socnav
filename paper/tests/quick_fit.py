@@ -2,7 +2,7 @@
 
     python paper/tests/quick_fit.py [split] [--group-only]   (from the repo root; split src1-src6, default src4)
 
-Fits the per-rater model (a few minutes; --group-only: about 30 s) on every other source, prints held-out r per rater group, and plots each fitted
+Fits the per-rater model (--group-only: the group-only model) on every other source, prints held-out r per rater group, and plots each fitted
 value with its 95% interval beside the shipped estimate (results/heldout/params.csv) for the same split.
 Writes paper/tests/run/quick/<split>_<fit>/ (the fit) and quick_fit_<split>_<fit>.png.
 """

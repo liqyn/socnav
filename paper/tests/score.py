@@ -2,7 +2,8 @@
 
     python paper/tests/score.py   (from the repo root)
 
-Uses fresh fits in paper/tests/run/out/ if fit.sh was run, otherwise the saved predictions in paper/tests/saved/.
+Uses fresh fits in paper/tests/run/out/ once fit.sh main has run every one, otherwise the saved predictions in
+paper/tests/saved/.
 """
 import os
 
@@ -54,7 +55,8 @@ def load_fresh(run):
 
 
 RUN = "paper/tests/run"
-if os.path.isdir(f"{RUN}/out"):
+NEEDED = [f"{RUN}/out/{v}_{fit}_{sp}/heldout/predictions.csv" for sp in ORDER for fit in FITS for v in VARIANTS]
+if all(os.path.exists(f) for f in NEEDED):
     A = load_fresh(RUN)
     OUT = RUN
     A.to_csv(f"{OUT}/lesion_predictions.csv", index=False)

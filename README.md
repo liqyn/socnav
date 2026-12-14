@@ -32,6 +32,9 @@ causes people nearby.
 
 ## Install
 
+Clone with `git clone --recursive`, or run `git submodule update --init` in a clone made without it: the dataset's
+code (the GRU and their metrics) comes in as a submodule at `external/SocNavData2026/`, pinned to the version we used.
+
 Python 3.12 and Julia 1.13 or later (the manifest was made with 1.13).
 
 ```bash
@@ -41,11 +44,11 @@ julia --project=socnav/julia/SocNavRating -e 'using Pkg; Pkg.instantiate()'
 
 ## Data
 
-Everything comes from SocNavData2026, in two parts: the data is on their
-[Dropbox](https://www.dropbox.com/scl/fo/5mdx98kxux31tpz17t737/ABZuqYOXVMrcGJmUGeBQBo0?rlkey=70f89t67bg4zoa6g6lw5dcflg&st=2o6n9lbn&dl=0),
-and their code (the GRU and their metrics) is on [GitHub](https://github.com/SocNavData/SocNavData2026). We import their
-code rather than copy it, so clone it as well. From the Dropbox, download `dataset/labeled`, `ratings`, `contexts` and
-`dataset/split`, and unzip them into one folder:
+Everything comes from SocNavData2026. Their code ([GitHub](https://github.com/SocNavData/SocNavData2026)) is the
+submodule above; the data is on their
+[Dropbox](https://www.dropbox.com/scl/fo/5mdx98kxux31tpz17t737/ABZuqYOXVMrcGJmUGeBQBo0?rlkey=70f89t67bg4zoa6g6lw5dcflg&st=2o6n9lbn&dl=0).
+From the Dropbox, download `dataset/labeled`, `ratings`, `contexts` and
+`dataset/split`, and unzip them into one folder (`labeled` and `ratings` hold more zips; unzip those in place too):
 
 ```
 <data>/raw/labeled/SocNav3_trajectories_labeled/
@@ -53,7 +56,6 @@ code rather than copy it, so clone it as well. From the Dropbox, download `datas
 <data>/raw/ratings/selected_ratings/
 <data>/raw/contexts/
 <data>/raw/split/
-<external>/SocNavData2026/        (git clone)
 ```
 
 Then set, as absolute paths:
@@ -61,7 +63,6 @@ Then set, as absolute paths:
 ```bash
 export SOCNAV_DATA=<data>          # caches/ is built here
 export SOCNAV_RESULTS=<results>    # run outputs
-export SOCNAV_EXTERNAL=<external>
 export PYTHONPATH=<repo>/socnav/python
 ```
 
@@ -70,11 +71,10 @@ The tables in `results/` are built from their ratings. Their repository is GPL-3
 
 ## Checking our numbers
 
-The fits and predictions are saved in `results/`, so nothing needs rerunning. From the repo root,
-`python paper/tests/score.py` prints the ablations table, and `paper/tests/README.md` lists the script behind every
-other number in the paper.
+`paper/tests/README.md` lists the script behind every number in the paper, which numbers need refits, and how to run
+them.
 
-###  Quick refit check
+### Quick refit check
 
 This needs only the install above, not the raw data. From the repo root:
 
@@ -83,14 +83,14 @@ python paper/tests/quick_fit.py          # or another held-out source: python pa
 open paper/tests/run/quick/quick_fit_src4_per_rater.png
 ```
 
-It refits the final per-rater model with src4 held out (a few minutes; add `--group-only` for the faster group-only
-fit, about 30 s) and prints its held-out r beside the saved fit's. It also plots each fitted value with its 95%
+It refits the final per-rater model with src4 held out (`--group-only` fits the group-only model) and prints its
+held-out r beside the saved fit's. It also plots each fitted value with its 95%
 interval beside the saved one: the comparison weight, the worst-moment weight, the hindsight share and the not-arrived
 penalty.
 
 ## Reproducing our results
 
-This reruns everything, from the raw data to the fits and the demo; the planner step takes hours. From `socnav/`, with
+This reruns everything, from the raw data to the fits and the demo. From `socnav/`, with
 `B=$SOCNAV_RESULTS/base`:
 
 ```bash
@@ -99,7 +99,7 @@ python -m socnav.inputs.build_caches params/setup.yaml
 # 2. one row per rating; drop the GRU's early-stopping ratings so all models train on the same ones
 python scripts/inputs/base_ratings.py params/setup.yaml $B/ratings_base.csv
 python scripts/baselines/drop_gru_val.py $B/ratings_base.csv $B/ratings_base_noval.csv
-# 3. the imagined paths for every video (hours; run.workers=N)
+# 3. the imagined paths for every video (run.workers=N runs videos in parallel)
 python -m socnav.model.run_paths params/setup.yaml params/planner.yaml run.name=<table>
 # 4. the robot's mind
 python scripts/robots_mind/robot_steps.py table params/setup.yaml params/planner.yaml <steps.npz>
@@ -111,15 +111,17 @@ python scripts/inputs/paths_ratings.py $B/ratings_base.csv <table.npz> <rx.csv> 
 # 6. leave one environment out: the splits and fit configs come from ../paper/tests/make_configs.py
 #    (the training file and run name are the only changes from the configs in ../results/heldout/fits/)
 julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl <fit.yaml> <test.csv>
-# 7. the GRU with each environment held out (src1 to src6), with raters and with rater groups;
+#    (paper/tests/README.md has the commands for every fit behind the paper's numbers)
+# 7. the GRU with each environment held out (src1 to src6): rater-blind, with raters and with rater groups;
 #    for half of src4 run src4_half with GRU_HALF=../results/inputs/src4_half_train_ids.txt.
 #    Each run writes $SOCNAV_RESULTS/gru_retrain/<split>_p80[_rater|_round]/test.json
+GRU_PATIENCE=80 python scripts/baselines/gru_retrain.py src4
 GRU_PATIENCE=80 GRU_RATER=1 python scripts/baselines/gru_retrain.py src4
 GRU_PATIENCE=80 GRU_RATER=round python scripts/baselines/gru_retrain.py src4
 # 8. the dataset paper's metrics: per video, then the held-out fits of the metric regression
 python scripts/baselines/paper_table3.py <table3.csv>
-python scripts/baselines/paper_metric_rater.py <pm dir>        # writes metrics_all_videos.csv
-python scripts/baselines/paper_metric_heldout.py <dir with the step-6 splits> <pm dir>/metrics_all_videos.csv <pm out> pmheld
+python scripts/baselines/paper_metric_rater.py <pm dir>        # writes <pm dir>/metrics_all.csv
+python scripts/baselines/paper_metric_heldout.py <dir with the step-6 splits> <pm dir>/metrics_all.csv <pm out> pmheld
 julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl <pm out>/paper_metrics_<split>.yaml <test.csv>
 # 9. our scenes, with every rating in training (the GRU too). First set paths.ratings in the two scene fit configs
 #    (../results/scenes/fits/) to ratings_all.csv
@@ -129,18 +131,17 @@ cp ratings_all.csv <scenes dir>/
 julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl ../results/scenes/fits/ours_per_rater.yaml <scenes dir>/scenes.csv
 julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl ../results/scenes/fits/ours_group_only.yaml <scenes dir>/scenes.csv
 julia --project=julia/SocNavRating ../paper/replay/scene_sweep.jl ../results/scenes/fits/ours_per_rater.yaml <scenes dir>/scenes.csv ours_per_rater long
-python scripts/baselines/paper_metric_scenes.py params/scenarios.yaml ../results/scenes/fits/ours_group_only.yaml <scenes dir> <pm dir>/metrics_all_videos.csv <pm scenes>
+python scripts/baselines/paper_metric_scenes.py params/scenarios.yaml ../results/scenes/fits/ours_group_only.yaml <scenes dir> <pm dir>/metrics_all.csv <pm scenes>
 julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl <pm scenes>/paper_metrics.yaml <scenes dir>/scenes.csv
 GRU_SCENES_ROUND_RUN=all_p80_round GRU_ROUND_ONLY=1 python scripts/baselines/gru_scenes.py params/scenarios.yaml <scenes dir>/page/gru_scenes.csv
-# 10. the demo. It also reads <scenes dir>/page/heldout/: final_all_<split>.csv, the per-rater fit's
+# 10. the demo. First copy into <scenes dir>/page/heldout/: final_all_<split>.csv, the per-rater fit's
 #     heldout/predictions.csv from step 6, and gru_<split>.json, the per-rater GRU's test.json from step 7
 python ../paper/replay/replay_final.py params/scenarios.yaml params/planner.yaml <scenes dir> ../docs
 python ../paper/replay/heldout_table.py ../results/heldout/final_table.csv ../docs/heldout_groups.json
 ```
 
-Table 1 (`results/heldout/final_table.csv`) and `results/heldout/predictions_by_rating.csv` collect the held-out
-predictions of steps 6 to 8 (one row per rating, every model). `python paper/tests/table1.py` recomputes every cell of
-Table 1 from them.
+Table 1 (`results/heldout/final_table.csv`) and `results/heldout/predictions_by_rating.csv` are assembled from the
+held-out predictions of steps 6 to 8 (one row per rating, every model); `paper/tests/table1.py` checks every cell.
 
 The fit configs we used are in `results/heldout/fits/`, one per model (the seven splits differ only in the training
 file; `paper/tests/make_configs.py` writes runnable ones). Any setting can be changed on the command line as
