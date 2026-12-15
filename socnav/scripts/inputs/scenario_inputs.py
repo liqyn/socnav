@@ -9,7 +9,6 @@ to every rater in the training ratings, so the rating models (julia scripts/held
     python scripts/inputs/scenario_inputs.py params/scenarios.yaml <planner yaml> <training ratings csv> <robot_steps txt> <out csv>
 """
 import copy
-import dataclasses
 import re
 import sys
 from pathlib import Path
@@ -63,9 +62,8 @@ def main(spec_path, regret_path, train_path, rv_path, out):
             run_paths.load_trajectory = lambda c, i, f, dt=None, tr=tr, d=d: tr if dt is None else Trajectory(**_resample(d["sequence"], dt, cfg.resample))
             run_paths.load_map = lambda c, i, f, m=m: m
             Z = run_paths._per_trajectory(cfg, (idx, f"scenario/{pair}__{var}", src, rg))
-            hc = handcrafted(tf, m, cfg.metrics)
-            pol = dataclasses.replace(cfg.policy, discomfort_sigma=0.5)                 # the 0.5 m zone (params/setup.yaml discomfort_sigma)
-            o = outcomes(tf, m, pol, cfg.outcomes.dt, cfg.grid.max_step, cfg.outcomes.end_window)
+            hc = handcrafted(tf, m, cfg.metrics, cfg.map.robot_radius)
+            o = outcomes(tf, m, cfg.policy, cfg.outcomes.dt, cfg.grid.max_step, cfg.outcomes.end_window)
             L = robot_steps.per_video(cfg, (idx, f"scenario/{pair}__{var}", src, rg))["loglik"][si, b] + lp   # the robot's moves
             rx = np.exp(L - logsumexp(L))
             u = d["context_urgency"]

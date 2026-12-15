@@ -234,7 +234,7 @@ function draw(v, f) {
   ppl.forEach(p => {
     ctx.strokeStyle = css("--ped"); ctx.globalAlpha = .45; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.arc(X(p[1]), Y(p[2]), 0.5 * k, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;   // personal space
-    ctx.fillStyle = css("--ped"); ctx.beginPath(); ctx.arc(X(p[1]), Y(p[2]), Math.max(.2 * k, 3), 0, 7); ctx.fill();   // body, ~0.2 m
+    ctx.fillStyle = css("--ped"); ctx.beginPath(); ctx.arc(X(p[1]), Y(p[2]), Math.max(.25 * k, 3), 0, 7); ctx.fill();   // body, 0.25 m as the dataset draws people
   });
   // robot
   const r = sc.robot[f], sh = sc.robot_shape, rr = rb;   // robot at its recorded size and shape
@@ -436,16 +436,17 @@ document.getElementById("facts").addEventListener("click", e => {
   current && facts(current);
 });
 fetch("heldout_groups.json").then(r => r.json()).then(d => { H = d; held(); }).catch(() => {});
-// fitted long-session raters (per-rater fit on all ratings): rate = lambda / urgency (s of extra travel per unit
-// discomfort); lambda = 165.9 s at the typical rater, sd 0.582 in log; urgency 5% / 50% / 95% of the long raters' tasks.
-// The plan shown is the nearest grid rate.
-const CARE_L = ["much less", "less", "typical", "more", "much more"], URG_C = [.683, 1.149, 2.928], PEN = 133.8;   // PEN: fitted not-arrived penalty (s, long)
-const LAM = 165.9, SD = 0.582;
+// fitted long-session raters (per-rater fit on all ratings, fitted.json): rate = lambda / urgency (s of extra travel per
+// unit discomfort); LAM at the typical rater, SD in log; URG_C urgency 5% / 50% / 95% of the long raters' tasks;
+// PEN the not-arrived penalty (s). The plan shown is the nearest grid rate.
+const CARE_L = ["much less", "less", "typical", "more", "much more"];
+let LAM, SD, PEN, URG_C;
 let care = 0, urg = 1;
 function setRate() { prioText(); current && facts(current); }
 document.getElementById("care").oninput = e => { care = +e.target.value; setRate(); };
 document.getElementById("urg").onchange = e => { urg = +e.target.value; setRate(); };
-fetch("best_paths.json").then(r => r.json()).then(d => { B = d; setRate(); }).catch(() => {});
+fetch("fitted.json").then(r => r.json()).then(f => { ({ lam: LAM, sd: SD, pen: PEN, urg_c: URG_C } = f); return fetch("best_paths.json"); })
+  .then(r => r.json()).then(d => { B = d; setRate(); }).catch(() => {});
 fetch("replay.json").then(r => r.json()).then(d => { S = d; picker(); requestAnimationFrame(frame); })
   .catch(() => { document.getElementById("facts").textContent = "Could not load the episode data (replay.json)."; });
 </script>

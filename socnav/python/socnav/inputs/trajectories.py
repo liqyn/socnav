@@ -11,7 +11,7 @@ import numpy as np
 from socnav.inputs.config import Config
 from socnav.inputs.cache import cache_dir, cached_npz
 
-VERSION = 5   # cache version; bump when _resample changes
+VERSION = 7   # cache version; bump when _resample changes
 
 
 @dataclass
@@ -19,7 +19,7 @@ class Trajectory:
     t: np.ndarray        # [T]
     robot: np.ndarray    # [T,3] x, y, angle (unwrapped)
     peds: np.ndarray     # [T,N,2] x, y; NaN while a person is absent
-    goal: np.ndarray     # [3] x, y, goal radius, from the first frame
+    goal: np.ndarray     # [3] x, y, goal radius, from the last frame
     robot_jumps: int = 0 # robot localization jumps left after cleaning (the track can't be split)
 
 
@@ -31,7 +31,7 @@ def raw_json(cfg: Config, file: str) -> dict:
 def _dir(caches: Path, dt: float, rc) -> Path:
     return cache_dir(caches, "traj", dict(version=VERSION, dt=dt, max_ped_speed=rc.max_ped_speed,
                                           max_robot_speed=rc.max_robot_speed, min_track=rc.min_track,
-                                          min_jump=rc.min_jump))
+                                          min_jump=rc.min_jump, max_gap=rc.max_gap))
 
 
 def load_trajectory(cfg: Config, idx: int, file: str, dt: float | None = None) -> Trajectory:
@@ -74,7 +74,9 @@ def _resample(seq: list[dict], dt: float, rc) -> dict[str, np.ndarray]:
         runs = [i for i in _clean(a[:, 0], a[:, 1:], rc.max_ped_speed, rc.min_jump) if len(i)]
         # after a split, pieces shorter than min_track are the middle of a multi-sample glitch, not a person;
         # an unsplit track is kept however briefly the person was in view
-        segs += [a[i] for i in runs if len(runs) == 1 or a[i[-1], 0] - a[i[0], 0] >= rc.min_track]
+        kept = [a[i] for i in runs if len(runs) == 1 or a[i[-1], 0] - a[i[0], 0] >= rc.min_track]
+        # a longer gap is an absence, as the video shows
+        segs += [p for k in kept for p in np.split(k, np.flatnonzero(np.diff(k[:, 0]) > rc.max_gap) + 1)]
     peds = np.full((len(T), len(segs), 2), np.nan)
     for n, seg in enumerate(segs):
         tp, x, y = seg.T
@@ -82,6 +84,6 @@ def _resample(seq: list[dict], dt: float, rc) -> dict[str, np.ndarray]:
         peds[m, n, 0] = np.interp(T[m], tp, x)
         peds[m, n, 1] = np.interp(T[m], tp, y)
 
-    g = seq[0]["goal"]
+    g = seq[-1]["goal"]
     return dict(t=T, robot=robot, peds=peds, goal=np.array([g["x"], g["y"], max(g["pos_threshold"], g.get("pos_th", 0.0))]),   # src3 gives no pos_threshold; its pos_th is 0.1 m
                 robot_jumps=len(rruns) - 1)

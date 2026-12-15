@@ -5,6 +5,8 @@ import base64
 
 import numpy as np
 
+from socnav.inputs.maps import grid_array
+
 FPS = 10
 GRID_CELL = 0.1   # m; the occupancy image is downsampled to this
 
@@ -23,12 +25,12 @@ def scene(d: dict, robot_radius: float | None = None) -> dict:
              for i in k]
     people = [[[p["id"], round(p["x"], 2), round(p["y"], 2)] for p in seq[i]["people"]] for i in k]
     g = d["grid"]
-    G = np.array(g["data"])
+    G = grid_array(g)
     f = max(1, int(round(GRID_CELL / g["cell_size"])))
     H, W = (G.shape[0] // f) * f, (G.shape[1] // f) * f
     occ = (G[:H, :W] > 0).reshape(H // f, f, W // f, f).any((1, 3)).astype(np.uint8)   # 1 = obstacle
     objs = [dict(x=o["x"], y=o["y"], a=o.get("angle", 0), **o["shape"]) for o in seq[0]["objects"]]
-    gl = seq[0]["goal"]
+    gl = seq[-1]["goal"]   # as socnav.inputs.trajectories
     sh = seq[0]["robot"].get("shape")
     if sh is None:   # hand-crafted scenes record none: the setup's robot radius, as run_paths.goal_tol uses
         assert robot_radius is not None, "scene has no robot shape: pass the setup's map.robot_radius"

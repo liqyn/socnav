@@ -13,6 +13,7 @@ faced the real ones). beta and the spread are chosen together by marginal likeli
     python scripts/robots_mind/robot_steps.py patch params/setup.yaml <planner yaml> <steps npz> <idx,idx,...>   (rerun rows)
 """
 import dataclasses
+import os
 import pickle
 import sys
 from pathlib import Path
@@ -116,6 +117,8 @@ def table(rpath, out):
     ck = out.with_suffix(".partial.pkl")
     res = pickle.loads(ck.read_bytes()) if ck.exists() else {}
     todo = T[~T.idx.isin(list(res))]
+    if os.environ.get("SOCNAV_REVERSE"):   # a second machine works the list from the other end; partial.pkl files merge by idx
+        todo = todo.iloc[::-1]
     print(f"{len(res)} videos from checkpoint, {len(todo)} to go", flush=True)
 
     def done(i, r):

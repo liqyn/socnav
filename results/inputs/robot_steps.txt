@@ -1,5 +1,5 @@
-spread fit: 0.8 cells (edge of grid: False); profile (best beta each): 0.1:-2846287, 0.14:-1332439, 0.2:-556801, 0.28:-215034, 0.4:-48253, 0.57:26015, 0.8:43746, 1:34608, 1.4:1820, 2:-47173
-beta grid max at 720 per second (edge of grid: False); log-lik 43746.2
-videos 2879; posterior max >= 0.9 on one x: 0.3%; posterior sd of log x: median 2.40 (prior 3.49)
-robot's x, posterior mean of log x: median exp 1.46 s/unit D, IQR [0.209, 3.7]
-beta profile: 0.01:15231, 0.0268:15463, 0.072:15947, 0.193:17145, 0.518:20077, 1.39:26536, 3.73:36634, 10:42889, 26.8:43509, 72:43627, 193:43711, 518:43746
+spread fit: 0.8 cells (edge of grid: False); profile (best beta each): 0.1:-2843486, 0.14:-1331567, 0.2:-556990, 0.28:-215559, 0.4:-48643, 0.57:25763, 0.8:43560, 1:34468, 1.4:1689, 2:-47360
+beta grid max at 720 per second (edge of grid: False); log-lik 43559.8
+videos 2879; posterior max >= 0.9 on one x: 0.3%; posterior sd of log x: median 2.33 (prior 3.49)
+robot's x, posterior mean of log x: median exp 1.23 s/unit D, IQR [0.201, 3.56]
+beta profile: 0.01:15181, 0.0268:15416, 0.072:15896, 0.193:17074, 0.518:19964, 1.39:26361, 3.73:36432, 10:42685, 26.8:43308, 72:43433, 193:43519, 518:43558

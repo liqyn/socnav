@@ -31,7 +31,7 @@ def scenario_json(sc: dict, room: dict, goal_threshold: float, startup_s: float 
     n = int(round(2 * h / cs))
     c = -h + (np.arange(n) + 0.5) * cs
     X, Y = np.meshgrid(c, c)
-    G = np.zeros((n, n), int)
+    G = np.zeros((n, n), int)   # row = y; stored top row first, as the dataset
     G[[0, -1], :] = G[:, [0, -1]] = 1
     for x0, y0, x1, y1 in sc["walls"]:
         G[(X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)] = 1
@@ -50,5 +50,5 @@ def scenario_json(sc: dict, room: dict, goal_threshold: float, startup_s: float 
         seq.append(dict(timestamp=float(t), robot=dict(x=float(rx[i]), y=float(ry[i]), angle=float(ang[i])),
                         people=people, objects=[],
                         goal=dict(x=float(R[-1, 1]), y=float(R[-1, 2]), pos_threshold=goal_threshold)))
-    grid = dict(width=n, height=n, cell_size=cs, data=G.tolist(), angle_orig=0.0, x_orig=-h, y_orig=-h)
+    grid = dict(width=n, height=n, cell_size=cs, data=G[::-1].tolist(), angle_orig=0.0, x_orig=-h, y_orig=-h)
     return dict(grid=grid, sequence=seq, walls=[], context_urgency=sc["urgency"])

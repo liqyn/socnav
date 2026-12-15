@@ -1,8 +1,8 @@
 """Occupancy map and shortest-path distance-to-goal field (Dijkstra over any-angle moves). Cached per trajectory.
 
-Verified: all grids are axis-aligned (angle_orig 0). row = y and col = x (src4/src6 grids are transpose-symmetric;
-elsewhere recorded positions fall on wall cells less often this way). Objects and goals are taken from the first
-frame (static except src1, whose objects move).
+All grids are axis-aligned (angle_orig 0). The dataset stores the top row (largest y) first, as its view_data.py
+draws it; it is flipped on reading, so here row = y and col = x. Objects are taken from the first frame
+(static except src1, whose objects move), the goal from the last.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from socnav.inputs.config import Config
 from socnav.inputs.cache import cache_dir, cached_npz
 from socnav.inputs.trajectories import raw_json
 
-VERSION = 7  # cache version
+VERSION = 10  # cache version
 ANY_R = 6    # longest move of the distance field, cells (within ~0.5% of the true any-angle distance)
 
 
@@ -52,7 +52,22 @@ def _dir(caches: Path, radius: float) -> Path:
 
 def load_map(cfg: Config, idx: int, file: str) -> Map:
     d = _dir(cfg.paths.caches, cfg.map.robot_radius)
-    return Map(**cached_npz(d, str(idx), lambda: _build(raw_json(cfg, file), cfg.map.robot_radius)))
+
+    def build():
+        j = raw_json(cfg, file)
+        return _build(j, robot_radius(j, cfg.map.robot_radius))
+    return Map(**cached_npz(d, str(idx), build))
+
+
+def robot_radius(d: dict, default: float) -> float:
+    """Half the recorded robot's width (m); `default` (the setup's map.robot_radius) for scenes that record no shape."""
+    sh = d["sequence"][0]["robot"].get("shape")
+    return sh["width"] / 2 if sh else default
+
+
+def grid_array(grid: dict) -> np.ndarray:
+    """The grid's cells with row = y (the dataset stores the top row first)."""
+    return np.array(grid["data"])[::-1]
 
 
 def cell_centers(grid: dict, shape: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
@@ -81,15 +96,16 @@ def _build(d: dict, radius: float) -> dict[str, np.ndarray]:
     g = d["grid"]
     if g["angle_orig"] != 0.0:
         raise NotImplementedError("rotated grids")
-    G = np.array(g["data"])
+    G = grid_array(g)
     cs = g["cell_size"]
     X, Y = cell_centers(g, G.shape)
-    # 1 = wall, -1 = unmapped. The src1 robot drives through unmapped space 60% of the time, so it isn't an obstacle.
+    # 1 = wall, -1 = unmapped (not an obstacle)
     occ = (G == 1) | rasterize_objects(d["sequence"][0]["objects"], X, Y)
     clearance = ndimage.distance_transform_edt(~occ) * cs
     free = clearance > radius
-    goal = d["sequence"][0]["goal"]
-    in_goal = (X - goal["x"]) ** 2 + (Y - goal["y"]) ** 2 <= max(goal["pos_threshold"], cs) ** 2   # threshold 0 in src3
+    goal = d["sequence"][-1]["goal"]
+    r_goal = max(goal["pos_threshold"], goal.get("pos_th", 0.0), cs)   # src3 gives pos_th
+    in_goal = (X - goal["x"]) ** 2 + (Y - goal["y"]) ** 2 <= r_goal ** 2
     free |= in_goal & ~occ   # keep the goal region reachable even next to an obstacle
     # if the robot drove through it, it was passable (inflation can seal a doorway it used)
     r = np.array([[s["robot"]["x"], s["robot"]["y"]] for s in d["sequence"]])

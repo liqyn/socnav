@@ -1,4 +1,4 @@
-"""Builds the demo's two data files (replay.json, best_paths.json) from the final planner and the final scene fits:
+"""Builds the demo's data files (replay.json, best_paths.json, fitted.json) from the final planner and the final scene fits:
 the recorded episodes (picked by hand) and every hand-crafted scene of params/scenarios.yaml,
 each with the plan the knowledge-limited planner makes at every exchange rate x (run_paths with keep_paths), the
 robot's own time and discomfort, what the robot seems to value (the robot_steps posterior over x, the rx@ columns),
@@ -92,11 +92,27 @@ def scene_preds(res, sdir):
     return pd.concat([P[["model", "rater", "context", "pred"]], G])
 
 
+def long_params(res):
+    """The final model's fitted values on all ratings (per-rater fit)."""
+    return new_models(pd.read_csv(run_dir(res, SCEN) / "heldout" / "params.csv")).query("model == 'ours_per_rater'").set_index("param")["mean"]
+
+
 def long_values(res):
     """The final model's long-group worst-moment weight and not-arrived penalty (s), as fitted on all ratings (per-rater fit,
     the page's slider values)."""
-    p = new_models(pd.read_csv(run_dir(res, SCEN) / "heldout" / "params.csv")).query("model == 'ours_per_rater'").set_index("param")["mean"]
+    p = long_params(res)
     return float(p["w_worst_group1"]), float(p["arrive_penalty_s_group1"])   # group 1: the long sessions
+
+
+def page_values(res, R):
+    """The page's rate slider for the long-session raters: lambda (s of extra travel per unit discomfort at the typical
+    rater, in planner units as value_model.jl's to_planner), its sd in log, the not-arrived penalty (s) and the
+    urgency 5% / 50% / 95% of the long raters' tasks."""
+    p = long_params(res)
+    lam = np.exp(p["care_mean_logz_group1"]) * R.regret_time.std() / R.regret_D.std()
+    urg = np.quantile(R[R.rater_group == "long"].ctx_urgency, [.05, .5, .95])
+    return dict(lam=round(float(lam), 1), sd=round(float(p["care_sd_group1"]), 3), pen=round(float(p["arrive_penalty_s_group1"]), 1),
+                urg_c=[round(float(u), 3) for u in urg])
 
 
 WALK_ON_S = 60.0   # page only: how long the continued plans may take after they stop (s)
@@ -371,6 +387,7 @@ def main(spec_path, rg_path, sdir, out):
     out.mkdir(parents=True, exist_ok=True)
     json.dump(scenes, open(out / "replay.json", "w"), separators=(",", ":"), default=float)
     json.dump(B, open(out / "best_paths.json", "w"), separators=(",", ":"), default=float)
+    json.dump(page_values(res, R), open(out / "fitted.json", "w"))
     print(f"wrote {out}: {len(scenes)} scenes")
 
 

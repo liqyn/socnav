@@ -18,6 +18,8 @@ import pandas as pd
 
 import group_features
 from socnav.inputs import load_map, load_trajectory
+from socnav.inputs.maps import robot_radius
+from socnav.inputs.trajectories import raw_json
 from socnav.inputs.common import config_from_argv, modelled_ratings, parallel_map
 from socnav.inputs.ratings import context_urgency, rater_groups
 from socnav.baselines import handcrafted, outcomes
@@ -28,7 +30,7 @@ def per_video(cfg, item):
     c = cfg.for_source(src)
     tr, m = load_trajectory(c, idx, file, c.outcomes.dt), load_map(c, idx, file)
     o = outcomes(tr, m, c.policy, c.outcomes.dt, c.grid.max_step, c.outcomes.end_window)
-    return {**handcrafted(tr, m, c.metrics), **o, "jumps": tr.robot_jumps > 0}
+    return {**handcrafted(tr, m, c.metrics, robot_radius(raw_json(c, file), c.map.robot_radius)), **o, "jumps": tr.robot_jumps > 0}
 
 
 def main():

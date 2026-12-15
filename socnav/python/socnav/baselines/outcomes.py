@@ -43,8 +43,8 @@ def outcomes(tr: Trajectory, m: Map, cfg: PolicyConfig, dt: float, max_step: flo
     return dict(harm=harm, harm_peak=harm_peak, harm_end=harm_end, time_lost=float(n * dt + remaining - to_go(r[:1])), reached=reached)
 
 
-def handcrafted(tr: Trajectory, m: Map, cfg: MetricsConfig) -> dict[str, float]:
-    """The usual hand-crafted metrics of the robot's run (for the metric regression only)."""
+def handcrafted(tr: Trajectory, m: Map, cfg: MetricsConfig, robot_r: float) -> dict[str, float]:
+    """The usual hand-crafted metrics of the robot's run (for the metric regression only); robot_r: the robot's radius (m)."""
     r = tr.robot[:, :2]
     d = np.linalg.norm(r[:, None] - tr.peds, axis=-1)          # [T,N], NaN when absent
     d_near = np.fmin.reduce(np.where(np.isnan(d), np.inf, d), axis=1) if d.shape[1] else np.full(len(r), np.inf)
@@ -53,7 +53,7 @@ def handcrafted(tr: Trajectory, m: Map, cfg: MetricsConfig) -> dict[str, float]:
     return dict(
         min_ped_dist=float(min(d_near.min(), cfg.max_ped_dist)),   # no pedestrian in view -> the cap
         intrusion_frac=float(np.mean(d_near < cfg.intrusion_dist)),
-        ped_collision=float(d_near.min() < cfg.collision_dist),
+        ped_collision=float(d_near.min() < robot_r + cfg.person_radius),
         success=float(np.hypot(*(r[-1] - tr.goal[:2])) <= tr.goal[2] + cfg.success_slack),
         path_eff=float(min(d0 / max(path, 1e-9), 1.0)),
         duration=float(tr.t[-1] - tr.t[0]),

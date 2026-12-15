@@ -122,20 +122,27 @@ def main():
     groups = T.group.unique()
     test = set(rng.choice(groups, len(groups) // 2, replace=False))
     D = {h: {k: [] for k in ("base", "a", "d2r", "d2p", "rel", "vel", "head")} for h in ("fit", "test")}
+    # sources move at different speeds, so their move sets differ in size: pad with impossible moves
+    Z = {i: dict(np.load(out / "steps" / f"{i}.npz")) for i in T.idx}
+    A = max(z["base"].shape[1] for z in Z.values())
+    fill = dict(base=-np.inf, d2r=np.inf, d2p=np.inf, rel=np.nan)
     for i, g in zip(T.idx, T.group):
-        z = np.load(out / "steps" / f"{i}.npz")
+        z = Z[i]
         for k in D["fit"]:
-            D["test" if g in test else "fit"][k].append(z[k])
+            v = z[k]
+            if k in fill:
+                v = np.pad(v, [(0, 0), (0, A - v.shape[1])] + [(0, 0)] * (v.ndim - 2), constant_values=fill[k])
+            D["test" if g in test else "fit"][k].append(v)
     D = {h: {k: np.concatenate(v) for k, v in d.items()} for h, d in D.items()}
     rows = []
     def ellipse_b(d):
         v = d["vel"][:, None] * (AHEAD / dt)                       # where the robot will be in 2 s
         r, rv = np.hypot(*np.moveaxis(d["rel"], -1, 0)), np.hypot(*np.moveaxis(d["rel"] - v, -1, 0))
-        return 0.5 * np.sqrt(np.maximum((r + rv) ** 2 - (v ** 2).sum(-1), 0))
+        return np.nan_to_num(0.5 * np.sqrt(np.maximum((r + rv) ** 2 - (v ** 2).sum(-1), 0)), nan=np.inf)
 
     def sight(d):
         h = d["head"]
-        to_robot = -d["rel"].mean(1)                               # person -> robot, roughly
+        to_robot = -np.nanmean(d["rel"], 1)                               # person -> robot, roughly
         cos = (h * to_robot).sum(-1) / (np.hypot(*h.T) * np.hypot(*to_robot.T) + 1e-9)
         seen = (cos >= np.cos(np.radians(FOV / 2))) | (np.hypot(*h.T) == 0)   # still people: no facing
         return np.where(seen, 1.0, BEHIND)[:, None]

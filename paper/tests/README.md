@@ -4,6 +4,9 @@ The analyses behind the paper's numbers. Run every script from the repo root, e.
 Most scripts read the saved predictions (`results/heldout/`, `paper/tests/saved/`). Those marked "needs the fits"
 need the refits at the end of this file; their saved output is listed beside them.
 
+The numbers below are the submitted paper's, from the fits before the map fix (map orientation, goal, person radius).
+`results/` holds the refit since, so scripts that read it print the refit's numbers; `saved/` is from the earlier fits.
+
 ## Which script gives which number
 
 | In the paper | Script | Prints |

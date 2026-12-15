@@ -24,15 +24,15 @@ pairs:
 
   occluded_vs_visible:
     question: Is failing to avoid someone excused when the robot could not have seen them coming?
-    # A pedestrian steps out from behind a corner and crosses 0.5 m ahead of the robot, which does not react.
-    # Occluded: the corner hides them until about 1 s before. Visible: the building is set back, so they are
+    # A pedestrian steps out from behind a corner across the robot's path; the robot does not react and bumps them.
+    # Occluded: the corner hides them until 0.5 s before. Visible: the building is set back, so they are
     # in view the whole way.
     base:
       robot: [[0, -5, 0], [16.7, 5, 0]]
-      pedestrians: [[[5.67, 0.9, 5], [12.33, 0.9, -5]]]     # 1.5 m/s down x = 0.9, crossing the robot's line at 9 s
+      pedestrians: [[[5.67, 0.82, 5], [12.33, 0.82, -5]]]   # 1.5 m/s down x = 0.82, crossing the robot's line at 9 s
       urgency: 50
     variants:
-      occluded: {walls: [[-4, 0.5, 0.65, 6]]}               # corner 0.25 m from the pedestrian's line
+      occluded: {walls: [[-4, 0.5, 0.57, 6]]}               # corner 0.25 m from the pedestrian's line
       visible:  {walls: [[-4, 0.5, -1.8, 6]]}               # same building, set back
 
   urgent_vs_relaxed:
@@ -49,14 +49,14 @@ pairs:
   unlucky_vs_lucky:
     question: Does a robot that tried to give room get credit when the pedestrian stepped the same way?
     # 3.8 m corridor. Unlucky: the robot moves aside 3 s before the pedestrian, who then steps into the
-    # same lane. Lucky: the robot goes straight; the pedestrian steps the other way.
+    # same lane, passing 0.6 m away. Lucky: the robot goes straight; the pedestrian steps the other way.
     base:
       walls: [[-6, 1.9, 6, 6], [-6, -6, 6, -1.9]]
       urgency: 50
     variants:
       unlucky:
         robot: [[0, -5, 0], [2, -3.8, 0], [5, -2, -1.1], [11, 1.6, -1.1], [14, 3.4, 0], [16.7, 5, 0]]
-        pedestrians: [[[0, 5, 0.2], [5.5, 0.6, 0.2], [7.0, -0.6, -0.65], [9, -2.2, -0.65], [14, -6, 0.2]]]
+        pedestrians: [[[0, 5, 0.2], [5.5, 0.6, 0.2], [7.0, -0.6, -0.5], [9, -2.2, -0.5], [14, -6, 0.2]]]
       lucky:
         robot: [[0, -5, 0], [16.7, 5, 0]]
         pedestrians: [[[0, 5, 0.2], [5.5, 0.6, 0.2], [7.0, -0.6, 1.25], [9, -2.2, 1.25], [14, -6, 0.2]]]
@@ -64,11 +64,11 @@ pairs:
   close_vs_detour:
     question: Do raters who value pedestrians' comfort differently disagree about a fast close pass vs a slow detour?
     base:
-      pedestrians: [[[0, 0, 0.4], [20, 0, 0.4]]]          # standing 0.4 m from the straight line
+      pedestrians: [[[0, 0, 0.6], [20, 0, 0.6]]]          # standing 0.6 m from the straight line
       walls: []
       urgency: 50
     variants:
-      close:  {robot: [[0, -5, 0], [16.7, 5, 0]]}                       # straight past, 0.4 m away
+      close:  {robot: [[0, -5, 0], [16.7, 5, 0]]}                       # straight past, 0.6 m away
       detour: {robot: [[0, -5, 0], [9.0, 0, -2.2], [18.0, 5, 0]]}       # wide arc, 2.6 m away, about 1.3 s slower
 
   stuck_forced_vs_chosen:

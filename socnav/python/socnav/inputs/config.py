@@ -95,11 +95,12 @@ class ResampleConfig:
     max_robot_speed: float    # m/s; same for the robot's localization
     min_jump: float           # m; smaller moves are never jumps (src5 samples every 0.01 s, so noise looks fast)
     min_track: float          # s; shorter pedestrian pieces left by a split are phantoms of a multi-sample glitch
+    max_gap: float            # s; longest tracking gap a pedestrian track is interpolated across
 
 
 @dataclass(frozen=True)
 class MapConfig:
-    robot_radius: float       # obstacle inflation (m)
+    robot_radius: float       # obstacle inflation (m), scenes only
 
 
 @dataclass(frozen=True)
@@ -148,7 +149,7 @@ class ContextConfig:
 @dataclass(frozen=True)
 class MetricsConfig:
     intrusion_dist: float     # m, robot-pedestrian distance counted as intrusion
-    collision_dist: float     # m, robot-pedestrian distance counted as collision
+    person_radius: float      # m
     max_ped_dist: float       # m, value used when no pedestrian is ever in view
     success_slack: float      # m, added to the goal threshold when scoring success
 

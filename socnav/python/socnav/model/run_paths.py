@@ -18,6 +18,7 @@ import numpy as np
 import yaml
 
 from socnav.inputs import load_map, load_trajectory
+from socnav.inputs.maps import robot_radius
 from socnav.inputs.trajectories import raw_json
 from socnav.model.lattice import HEX_MOVES, hex_lattice, make_robot
 from socnav.model.limited_knowledge import UNSETTLED, fair_table, full_table, steps
@@ -54,7 +55,7 @@ def connected(lat, start, offsets) -> bool:
 def goal_tol(cfg, file) -> float:
     """Distance past the goal's radius that still counts as arrived: half the robot's width, as the videos drew it
     (scenes: the config's robot radius)."""
-    return cfg.map.robot_radius if file.startswith("scenario/") else raw_json(cfg, file)["sequence"][0]["robot"]["shape"]["width"] / 2
+    return cfg.map.robot_radius if file.startswith("scenario/") else robot_radius(raw_json(cfg, file), cfg.map.robot_radius)
 
 
 def fair_setup(cfg, idx, file, m, v_lim, rg):
