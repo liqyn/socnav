@@ -30,10 +30,14 @@ end
 "Posterior mean and 95% interval of a fitted model's fixed effects, tau and kappa."
 function param_summary(name, spec::ModelSpec, post)
     if spec.kind == "value"
-        shared = [(string(k), post[k]) for k in (:a, :s, :rel, :e_exec, :m_lam, :sd_lam, :b_crowd)]
-        GROUP = (("rel", :relg), ("e_exec", :eg), ("w_worst", :wg), ("arrive_penalty_s", :gpg), ("hindsight_m", :mg),
-                 ("level_a", :ag), ("log_time_scale", :logbg), ("care_mean_logz", :m_lamzg), ("care_sd", :sd_lamg),
-                 ("tau", :taug), ("kappa", :kappag))
+        # the names in params.csv are kept as published; the unsuffixed ones are round 1 (long raters)
+        r1(k) = post[k][:, 1]
+        shared = [("a", r1(:a)), ("s", exp.(r1(:log_b)) ./ post[:sd_T]), ("rel", r1(:rho)), ("e_exec", r1(:epsilon)),
+                  ("m_lam", r1(:mu_lambda) .+ log(post[:sd_T] / post[:sd_D])), ("sd_lam", r1(:sigma_lambda)),
+                  ("b_crowd", post[:b_crowd])]
+        GROUP = (("rel", :rho), ("e_exec", :epsilon), ("w_worst", :w), ("arrive_penalty_s", :G), ("hindsight_m", :m),
+                 ("level_a", :a), ("log_time_scale", :log_b), ("care_mean_logz", :mu_lambda), ("care_sd", :sigma_lambda),
+                 ("tau", :tau), ("kappa", :kappa))
         pergroup = [("$(k)_group$(j)", post[m][:, j]) for (k, m) in GROUP for j in 1:size(post[m], 2)]
         params = [shared; pergroup]
     else

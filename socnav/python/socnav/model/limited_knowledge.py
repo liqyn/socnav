@@ -1,6 +1,6 @@
-"""The best paths of a driver who knows only what the robot could know at each moment.
+"""The best paths of a planner that knows only what the robot could know at each moment.
 
-The limited driver uses the same lattice, moves and costs as model/best_path.py. At each step it:
+The limited planner uses the same lattice, moves and costs as model/best_path.py. At each step it:
   - sees the pedestrians in its line of sight, every sample_s;
   - remembers each where last seen, walking on at their last seen velocity, and forgets them after memory_s;
   - plans lookahead_s ahead on that forecast, then on to the goal with everyone held where they will be;
@@ -159,8 +159,8 @@ def entered(pol, lat: Lattice, kn: Knowledge, t: int, rc, a: int, rg) -> float:
     return worst
 
 
-def fair_path(pol, m, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: int, x: float, rg):
-    """One fair rollout at exchange rate x (s per unit D) against the people peds_f (full rate dtf): cells [n+1,2],
+def limited_path(pol, m, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: int, x: float, rg):
+    """One limited-planner rollout at exchange rate x (s per unit D) against the people peds_f (full rate dtf): cells [n+1,2],
     steps to arrival (or H), steps to go."""
     L = steps(rg.lookahead_s, pol.dt)
     kn = Knowledge(pol, m, peds_f, dtf, rg, H + 2)
@@ -187,8 +187,8 @@ def fair_path(pol, m, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: in
     return np.array(path), H, float(lat.togo[tuple(rc)])
 
 
-def fair_table(pol, m, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: int, rg, score, reached, when=None):
-    """best(x) in seconds for every x in rg.ratios: the lowest T + x D over the fair paths planned at every x (each
+def limited_table(pol, m, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: int, rg, score, reached, when=None):
+    """best(x) in seconds for every x in rg.ratios: the lowest T + x D over the limited paths planned at every x (each
     one a path the robot could have driven with what it knew), scored by `score(cells, n, togo) -> (T, D, worst,
     total)`. Not capped by the robot's own path: a robot can beat what its knowledge warranted. Each entry also
     carries the path planned at its own x (run_*: time, worst, total, and `reached(cells, n)`, judged as the robot's
@@ -197,7 +197,7 @@ def fair_table(pol, m, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: i
     xs = np.asarray(rg.ratios, float)
     runs = []
     for x in xs:
-        cells, n, togo = fair_path(pol, m, lat, peds_f, dtf, start, H, x, rg)
+        cells, n, togo = limited_path(pol, m, lat, peds_f, dtf, start, H, x, rg)
         s = score(cells, n, togo)
         runs.append((*s[:4], cells, bool(reached(cells, n)), when(cells, n) if when else np.nan, s[4:], n, togo))
     TD = np.array([r[:4] for r in runs])
@@ -208,18 +208,18 @@ def fair_table(pol, m, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: i
             for i, x in enumerate(xs)]
 
 
-def full_table(pol, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: int, rg, score, reached, when=None, extra=()):
-    """The yardstick with hindsight: paths planned once for the whole video by a driver who knows where everyone
-    will be (same lattice, step, discomfort checks and caps as the limited driver). For every x in rg.ratios the
+def hindsight_table(pol, lat: Lattice, peds_f: np.ndarray, dtf: float, start, H: int, rg, score, reached, when=None, extra=()):
+    """The yardstick with hindsight: paths planned once for the whole video by a planner that knows where everyone
+    will be (same lattice, step, discomfort checks and caps as the limited planner). For every x in rg.ratios the
     candidate with the lowest T + x D after `score(cells, n, togo) -> (T, D, worst, total)`: its time, worst moment,
     total discomfort, `reached(cells, n)` and `when(cells, n)` (seconds to come within reach of the goal). extra: more
-    (cells, n, togo) candidates, e.g. the limited driver's paths (full_with_fair), scored the same way."""
+    (cells, n, togo) candidates, e.g. the limited planner's paths (full_with_fair), scored the same way."""
     k = int(round(pol.dt / dtf))
     n0, P = NO_EXIT[0], _held(peds_f, H * k + 1)[::k]
     d, dx = lattice_disc_sub(pol, lat, P, H, rg)
-    end = tuple(e[1] for e in lattice_disc_sub(pol, lat, np.repeat(P[H:], 2, 0), 1, rg))   # as the fair driver's
+    end = tuple(e[1] for e in lattice_disc_sub(pol, lat, np.repeat(P[H:], 2, 0), 1, rg))   # as the limited planner's
     xs = np.asarray(rg.ratios, float)
-    cand = BestPath(pol, rg).candidates(lat, d, start, H, xs / pol.dt, disc_cap=dx, end=end)   # x per second, as fair's
+    cand = BestPath(pol, rg).candidates(lat, d, start, H, xs / pol.dt, disc_cap=dx, end=end)   # x per second, as the limited planner's
     if not cand:                     # goal unreachable on the map: end with the steps still to go
         cand = BestPath(pol, rg).candidates(lat, d, start, H, xs / pol.dt, disc_cap=dx)
         NO_EXIT[0] += 1

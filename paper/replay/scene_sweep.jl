@@ -40,18 +40,17 @@ end
 ri = rater[nrow(train_df) + findfirst(==(group), test_df.rater_group)]
 rows = findall(i -> !train[i] && rater[i] == ri, eachindex(rater))
 d = value_data(all_df, spec, rows, train)
-k = d.wgroup[ri]
-S = length(post[:a])
+k = d.round_of[ri]
 # the made-up rater's group's care population
-ML = post[:m_lamzg][:, k]
-SL = post[:sd_lamg][:, k]
+ML = post[:mu_lambda][:, k]
+SL = post[:sigma_lambda][:, k]
 
 "Mean predicted rating of each scene variant with the made-up rater's values set by `set!` on a copy of post."
 function predict(set!)
     p = Dict{Symbol,Any}(key => (v isa AbstractArray ? copy(v) : v) for (key, v) in post)
     p[:e][:, ri] .= 0.0
     p[:u][:, ri] .= 0.0
-    p[:lamz][:, ri] .= exp.(ML)
+    p[:lambda_z][:, ri] .= exp.(ML)
     set!(p)
     mu, _ = value_predictive(p, d, rater[rows], all_df.y[rows])
     mu
@@ -60,30 +59,30 @@ end
 out = DataFrame[]
 add(latent, value, mu) = push!(out, DataFrame(latent=latent, value=value, context=all_df.context[rows], pred=mu))
 for z in -2.0:1.0:2.0
-    add("care_z", z, predict(p -> (p[:lamz][:, ri] .= exp.(ML .+ z .* SL))))
+    add("care_z", z, predict(p -> (p[:lambda_z][:, ri] .= exp.(ML .+ z .* SL))))
 end
 for r in (0.0, 0.25, 0.5, 0.75, 1.0)
-    add("rel", r, predict(p -> (p[:relg][:, k] .= r)))
+    add("rel", r, predict(p -> (p[:rho][:, k] .= r)))
 end
 for w in (0.0, 0.5, 0.9, 1.0)
-    add("w_worst", w, predict(p -> (p[:wg][:, k] .= w)))
+    add("w_worst", w, predict(p -> (p[:w][:, k] .= w)))
 end
 for z in 0.0:1.0:2.0          # the rater who shows the scenes most: judges fully against the best path, and cares
     function judge_fully!(p)
-        p[:relg][:, k] .= 1.0
-        p[:lamz][:, ri] .= exp.(ML .+ z .* SL)
+        p[:rho][:, k] .= 1.0
+        p[:lambda_z][:, ri] .= exp.(ML .+ z .* SL)
     end
     add("rel1_care_z", z, predict(judge_fully!))
 end
 if spec.hindsight
     for m in (0.0, 0.5, 1.0)
-        add("hindsight_m", m, predict(p -> (p[:mg][:, k] .= m)))
+        add("hindsight_m", m, predict(p -> (p[:m][:, k] .= m)))
     end
     for z in 0.0:1.0:2.0      # as rel1_care_z, and judging by what the robot could know (no hindsight)
         function judge_fully_no_hindsight!(p)
-            p[:relg][:, k] .= 1.0
-            p[:mg][:, k] .= 0.0
-            p[:lamz][:, ri] .= exp.(ML .+ z .* SL)
+            p[:rho][:, k] .= 1.0
+            p[:m][:, k] .= 0.0
+            p[:lambda_z][:, ri] .= exp.(ML .+ z .* SL)
         end
         add("rel1_m0_care_z", z, predict(judge_fully_no_hindsight!))
     end
@@ -95,7 +94,7 @@ mur, _ = value_predictive(post, dr, rater[real], all_df.y[real])
 push!(out, DataFrame(latent="real_rater", value=float.(rater[real]), context=all_df.context[real], pred=mur))
 o = mkpath(joinpath(results_dir(cfg), "scene_sweep"))
 CSV.write(joinpath(o, "$(ARGS[3])_$(group).csv"), reduce(vcat, out))
-fitted = Dict(:care_z => 0.0, :rel => mean(post[:relg][:, k]), :w_worst => mean(post[:wg][:, k]),
-              :hindsight_m => mean(post[:mg][:, k]), :m_lamz => mean(ML), :sd_lam => mean(SL))
+fitted = Dict(:care_z => 0.0, :rel => mean(post[:rho][:, k]), :w_worst => mean(post[:w][:, k]),
+              :hindsight_m => mean(post[:m][:, k]), :m_lamz => mean(ML), :sd_lam => mean(SL))
 CSV.write(joinpath(o, "$(ARGS[3])_$(group)_fitted.csv"), DataFrame(param=string.(keys(fitted)), mean=collect(values(fitted))))
 println("wrote $o")

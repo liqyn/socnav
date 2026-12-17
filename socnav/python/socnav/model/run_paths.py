@@ -1,6 +1,6 @@
 """The robot's own scores and every planned path, for each rated video.
 
-For every rated trajectory: the robot's own scores, and the path the knowledge-limited driver plans at each exchange
+For every rated trajectory: the robot's own scores, and the path the limited planner plans at each exchange
 rate x on the grid (and, with full_info, the hindsight planner's), against the pedestrians with their dodge of the
 real robot undone. See model/best_path.py and model/limited_knowledge.py.
 
@@ -21,7 +21,7 @@ from socnav.inputs import load_map, load_trajectory
 from socnav.inputs.maps import robot_radius
 from socnav.inputs.trajectories import raw_json
 from socnav.model.lattice import HEX_MOVES, hex_lattice, make_robot
-from socnav.model.limited_knowledge import UNSETTLED, fair_table, full_table, steps
+from socnav.model.limited_knowledge import UNSETTLED, limited_table, hindsight_table, steps
 from socnav.model.best_path import RegretConfig, demonstrated_speed, start_loss, path_xy, robot_free, score_full, to_rate
 from socnav.inputs.common import config_from_argv, modelled_ratings, parallel_map, save_run_metadata
 
@@ -58,7 +58,7 @@ def goal_tol(cfg, file) -> float:
     return cfg.map.robot_radius if file.startswith("scenario/") else robot_radius(raw_json(cfg, file), cfg.map.robot_radius)
 
 
-def fair_setup(cfg, idx, file, m, v_lim, rg):
+def planner_setup(cfg, idx, file, m, v_lim, rg):
     """The planner's step, tracks at that step, policy and hex lattice: one hop is one step at exactly the speed cap
     v_lim (no rounding), so the plan is what gets driven (whole full-rate steps, one cache each)."""
     dtf = cfg.outcomes.dt
@@ -119,7 +119,7 @@ def _per_trajectory(cfg, item):
     dev = robot_free(tr.peds, tr.robot[:, :2], rg, pol.offsets, cs)
     base_f = tf.peds - to_rate(dev, tr.t, tf.t)
 
-    dtp, tp, polp, latp = fair_setup(cfg, idx, file, m, v_lim, rg)
+    dtp, tp, polp, latp = planner_setup(cfg, idx, file, m, v_lim, rg)
     pos = lambda c: latp.centers[c[:, 0], c[:, 1]]   # cells -> positions
 
     def reachedp(cells, k):   # inside the goal circle when the video ends
@@ -144,9 +144,9 @@ def _per_trajectory(cfg, item):
     u0 = UNSETTLED[0]                          # per video, so worker processes report theirs
     Hp = len(tp.peds) + steps(rg.horizon_margin_s, dtp)
     s0 = tuple(latp.cell(tp.robot[:1, :2])[0])
-    still = fair_table(polp, m, latp, base_f, dtf, s0, Hp, rg, scorep, reachedp, whenp)
+    still = limited_table(polp, m, latp, base_f, dtf, s0, Hp, rg, scorep, reachedp, whenp)
     ex = {"extra": [b["run_cand"] for b in still]} if rg.full_with_fair else {}   # hindsight may pick a limited plan
-    full = full_table(polp, latp, base_f, dtf, s0, Hp, rg, scorep, reachedp, whenp, **ex) if rg.full_info else {}
+    full = hindsight_table(polp, latp, base_f, dtf, s0, Hp, rg, scorep, reachedp, whenp, **ex) if rg.full_info else {}
     out = dict(v_limit=v_lim, robot_time=rt, robot_D=rD, robot_worst=r_worst, robot_total=r_total, robot_arrived=bool(at.any()), best=np.array([b["best"] for b in still]),
                best_time=np.array([b["time"] for b in still]), best_D=np.array([b["D"] for b in still]))
     out["arrived"] = np.array([b["arrived"] for b in still])

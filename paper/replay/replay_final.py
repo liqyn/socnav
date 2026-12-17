@@ -26,7 +26,7 @@ from replay_scene import FPS, scene
 from socnav.inputs.config import Config
 from socnav.inputs.maps import Map, _build as build_map
 from socnav.inputs.trajectories import Trajectory, _resample, raw_json
-from socnav.model.limited_knowledge import fair_path, full_table, steps
+from socnav.model.limited_knowledge import limited_path, hindsight_table, steps
 from socnav.model.lattice import hex_lattice
 from socnav.model.best_path import RegretConfig, path_xy, score_full
 from socnav.inputs.config import expand_env
@@ -136,14 +136,14 @@ def walk_on(P, m, n, dt):
 
 def continuer(cfg, item, rg, Z):
     """Page only: each shown plan driven on from where it stops to the goal's centre by the same planner (lattice,
-    step, hop and x), the limited plan by the limited driver and the hindsight plan with hindsight, while people walk
+    step, hop and x), the limited plan by the limited planner and the hindsight plan with hindsight, while people walk
     on (walk_on). No score uses it: the numbers are the plans' own, which stop where they count as arrived."""
     idx, file, src, _ = item
     v = float(Z["v_limit"])
     c = cfg.for_source(src)
     c = dataclasses.replace(c, policy=dataclasses.replace(c.policy, v_max=v))
     m, dtf = run_paths.load_map(c, idx, file), c.outcomes.dt
-    dtp, _, pol, _ = run_paths.fair_setup(c, idx, file, m, v, rg)
+    dtp, _, pol, _ = run_paths.planner_setup(c, idx, file, m, v, rg)
     kp, H, cs = int(round(dtp / dtf)), steps(WALK_ON_S, dtp), v * dtp
     peds = run_paths.load_trajectory(c, idx, file, dtf).peds
     E = np.concatenate([peds, walk_on(peds, m, (2 * H + 4) * kp + 200, dtf)])
@@ -167,11 +167,11 @@ def continuer(cfg, item, rg, Z):
         key = (len(xy), xy[-1].tobytes(), x)
         if key not in lim:
             lat, s0, P = setup(xy)
-            lim[key] = fair_path(pol, m, lat, P, dtf, s0, H, x, rg)
+            lim[key] = limited_path(pol, m, lat, P, dtf, s0, H, x, rg)
         return lim[key]
 
     def limited(xy, x):
-        """The limited plan at x, driven on to the goal by the limited driver at the same x."""
+        """The limited plan at x, driven on to the goal by the limited planner at the same x."""
         lat, _, _ = setup(xy)
         cells, n, _ = limited_run(xy, x)
         return join(xy, lat, cells, n)
@@ -186,7 +186,7 @@ def continuer(cfg, item, rg, Z):
                                                     0.0, parts=True)
             reached = lambda cells, n: bool(lat.goal[tuple(cells[min(n, len(cells) - 1)])])
             ex = [limited_run(xy, x) for x in xs] if rg.full_with_fair else []
-            cache[key] = full_table(pol, lat, P, dtf, s0, H, rg, score, reached, extra=ex)["full_path"]
+            cache[key] = hindsight_table(pol, lat, P, dtf, s0, H, rg, score, reached, extra=ex)["full_path"]
         cells = cache[key][i]
         return join(xy, lat, cells, len(cells) - 1)
 

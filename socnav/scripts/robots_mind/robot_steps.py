@@ -99,7 +99,7 @@ def per_video(cfg, item):
     v = demonstrated_speed(tf.robot[:, :2], cfg.outcomes.dt, rg)     # the speed this robot has shown
     v_lim = min(v, v_lim) if np.isfinite(v) and v > 0 else v_lim
     cfg = dataclasses.replace(cfg, policy=dataclasses.replace(cfg.policy, v_max=v_lim))
-    dtp, tp, pol, lat = run_paths.fair_setup(cfg, idx, file, m, v_lim, rg)
+    dtp, tp, pol, lat = run_paths.planner_setup(cfg, idx, file, m, v_lim, rg)
     r = tp.robot[:, :2]
     at = lat.goal[tuple(lat.cell(r).T)]
     n = int(np.argmax(at)) if at.any() else len(r) - 1

@@ -4,9 +4,9 @@
 
 ![A test pair from the demo](docs/media/forced_vs_chosen.gif)
 
-*Our model forgives the forced pass (+.13 predicted rating), because the best available path could do little better.*
+*Our model forgives the forced pass (+.14 predicted rating), because the best available path could do little better.*
 
-Code for our paper on how people rate a robot's navigation, using the SocNavData2026 ratings. A rater judges the robot
+Code for a model of how people rate a robot's navigation, using the SocNavData2026 ratings. A rater judges the robot
 against the paths it could have taken, costed by the rater's own trade-off between time lost and the discomfort it
 causes people nearby.
 
@@ -16,7 +16,7 @@ causes people nearby.
   - `params/`: every setting. `setup.yaml` (data, maps, per-source constants), `planner.yaml` (the paths a rater
     imagines), `rating_models.yaml` (the rating model, ours is `ours_per_rater`), `scenarios.yaml` (our scenes).
   - `python/socnav/model/`: the planner. `lattice.py` (moves and discomfort), `best_path.py` (the best path for a
-    given trade-off), `limited_knowledge.py` (the driver who sees only what the robot saw, and its hindsight version),
+    given trade-off), `limited_knowledge.py` (the limited planner, which sees only what the robot saw, and the hindsight planner),
     `run_paths.py` (runs it on every rated video).
   - `julia/SocNavRating/`: the rating. `src/value_model.jl` is the cost and the rating, `src/inference.jl` the MCMC,
     `scripts/heldout.jl` fits on training ratings and predicts held-out ones.
@@ -24,10 +24,10 @@ causes people nearby.
   - `scripts/robots_mind/`: what the robot seems to value, read from its moves.
   - `scripts/baselines/`, `python/socnav/baselines/`: the GRU and the metric regression (the dataset paper's
     metrics, called "Paper metrics" in the tables and the demo).
-- `paper/tests/`: the paper's analyses. Its README says which script gives which number.
+- `paper/tests/`: the analyses. Its README says which script gives which result.
 - `paper/replay/`: builds the data for the demo.
-- `results/`: what the paper reports. `inputs/` holds the tables the models read, `heldout/` the held-out fits
-  (`final_table.md` is Table 1), `scenes/` the scene fits, `paper_metrics/` the dataset paper's metrics.
+- `results/`: the results. `inputs/` holds the tables the models read, `heldout/` the held-out fits
+  (`final_table.md` is the held-out table), `scenes/` the scene fits, `paper_metrics/` the dataset paper's metrics.
 - `docs/`: the demo page.
 
 ## Install
@@ -89,7 +89,7 @@ The tables in `results/` are built from their ratings. Their repository is GPL-3
 
 ## Checking our numbers
 
-`paper/tests/README.md` lists the script behind every number in the paper, which numbers need refits, and how to run
+`paper/tests/README.md` lists the script behind every result, which ones need refits, and how to run
 them.
 
 ### Quick refit check
@@ -129,7 +129,7 @@ python scripts/inputs/paths_ratings.py $B/ratings_base.csv <table.npz> <rx.csv> 
 # 6. leave one environment out: the splits and fit configs come from ../paper/tests/make_configs.py
 #    (the training file and run name are the only changes from the configs in ../results/heldout/fits/)
 julia --project=julia/SocNavRating julia/SocNavRating/scripts/heldout.jl <fit.yaml> <test.csv>
-#    (paper/tests/README.md has the commands for every fit behind the paper's numbers)
+#    (paper/tests/README.md has the commands for every fit behind the tests)
 # 7. the GRU with each environment held out (src1 to src6): rater-blind, with raters and with rater groups;
 #    for half of src4 run src4_half with GRU_HALF=../results/inputs/src4_half_train_ids.txt.
 #    Each run writes $SOCNAV_RESULTS/gru_retrain/<split>_p80[_rater|_round]/test.json
@@ -158,7 +158,7 @@ python ../paper/replay/replay_final.py params/scenarios.yaml params/planner.yaml
 python ../paper/replay/heldout_table.py ../results/heldout/final_table.csv ../docs/heldout_groups.json
 ```
 
-Table 1 (`results/heldout/final_table.csv`) and `results/heldout/predictions_by_rating.csv` are assembled from the
+The held-out table (`results/heldout/final_table.csv`) and `results/heldout/predictions_by_rating.csv` are assembled from the
 held-out predictions of steps 6 to 8 (one row per rating, every model); `paper/tests/table1.py` checks every cell.
 
 The fit configs we used are in `results/heldout/fits/`, one per model (the seven splits differ only in the training

@@ -30,9 +30,9 @@ struct ModelSpec
     rater_slopes::Bool        # linear: each weight gets partially pooled rater deviations
     context::Bool             # value: time cost scaled by the stated urgency
     per_rater::Bool           # value: each rater has their own exchange rate lambda_r
-    rater_scale::Bool         # value: each rater also has their own overall sensitivity to costs
-    split::Bool               # value: the robot's mind (what it did vs what it meant to do, weight e_exec)
-    rel_fixed::Float64        # value: NaN fits rel, the weight on the best path; a number fixes it (0: no comparison)
+    rater_scale::Bool         # value: each rater also has their own sensitivity e_r
+    split::Bool               # value: the robot's goals: what it did vs what it appeared to intend (weight epsilon)
+    rel_fixed::Float64        # value: NaN fits rho, the comparison weight; a number fixes it (0: no comparison)
     crowd::String             # value: none | a column (e.g. crowd_direct) entering the rating with its own weight
     hindsight::Bool           # value: the best mixes in the plans of a planner that knows everyone's future (share m)
     rater_leniency::Bool      # each rater's own leniency (value: u_r; linear: intercept u_r)
@@ -41,22 +41,22 @@ end
 linear_spec(features, slopes, leniency) =
     ModelSpec("linear", features, slopes, false, false, false, false, NaN, "none", false, leniency)
 
-"Priors of the value-based rater (see value_model.jl)."
+"Priors of our rating model (value_model.jl); names are the yaml keys, the comments give the math symbols."
 struct ValuePriors
-    a_sd::Float64
-    log_b_time_mean::Float64
+    a_sd::Float64            # a ~ N(0, a_sd)
+    log_b_time_mean::Float64 # log b ~ N(log_b_time_mean, log_b_time_sd)
     log_b_time_sd::Float64
-    b_crowd_sd::Float64      # prior sd of the crowding weight
-    logit_alpha_sd::Float64
-    m_lambda_mean::Float64
+    b_crowd_sd::Float64      # b_crowd ~ N(0, b_crowd_sd) (crowding tests only)
+    logit_alpha_sd::Float64  # sd of logit rho, logit w and log epsilon
+    m_lambda_mean::Float64   # mu_lambda ~ N(m_lambda_mean, m_lambda_sd); m_lambda_sd is also the sd of log G
     m_lambda_sd::Float64
-    log_sd_lambda_mean::Float64
+    log_sd_lambda_mean::Float64  # log sigma_lambda ~ N(log_sd_lambda_mean, log_sd_lambda_sd)
     log_sd_lambda_sd::Float64
-    log_tau_mean::Float64
+    log_tau_mean::Float64    # log tau and log sigma_e ~ N(log_tau_mean, log_tau_sd)
     log_tau_sd::Float64
-    log_kappa_mean::Float64
+    log_kappa_mean::Float64  # log kappa ~ N(log_kappa_mean, log_kappa_sd)
     log_kappa_sd::Float64
-    w_worst_mean::Float64    # prior centre of the worst-moment weight, the planner's w
+    w_worst_mean::Float64    # prior centre of w, the planner's w
 end
 
 struct MCMCConfig

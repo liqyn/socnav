@@ -30,10 +30,10 @@ value_priors:               # our model; time and discomfort are divided by thei
   log_b_time_mean: -1.0     # sensitivity: logit change per sd of cost
   log_b_time_sd: 1.0
   b_crowd_sd: 1.5           # crowding weight (crowding test only)
-  logit_alpha_sd: 1.5       # sd of logit rho, logit w and the robot's-mind weight
-  m_lambda_mean: 0.0        # group mean log exchange rate
+  logit_alpha_sd: 1.5       # sd of logit rho, logit w and log epsilon
+  m_lambda_mean: 0.0        # mu_lambda: the round's mean log exchange rate
   m_lambda_sd: 1.5          # also the sd of the log not-arrived penalty G
-  log_sd_lambda_mean: -0.5  # between-rater sd of log lambda
+  log_sd_lambda_mean: -0.5  # log sigma_lambda: between-rater sd of log lambda
   log_sd_lambda_sd: 1.0
   log_tau_mean: -1.0
   log_tau_sd: 1.0

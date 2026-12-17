@@ -40,7 +40,7 @@ for (name, spec) in cfg.models
            predictive_free(post, design(all_df, spec.features, train)[test, :]; seed=cfg.seed)
     push!(pars, SocNavRating.param_summary(name, spec, post))
     if get(ENV, "HELDOUT_DRAWS", "") == "1"   # every draw of the shared values, for convergence checks across seeds
-        S = length(post[:kappa])
+        S = size(post[:kappa], 1)
         D = DataFrame(model=fill(name, S), draw=1:S)
         for (k, v) in post
             if v isa AbstractVector{<:Real} && length(v) == S
